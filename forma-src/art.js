@@ -68,7 +68,7 @@ function waveform(canvas,tracks,progress,beats){
       for(let j=start;j<bins;j++){
         const age=(j-start)*beats/bins;
         if(age>n.d+.5) break;
-        energy[j]+=n.v/127*Math.exp(-age/(.048+n.d*.44))*[.21,.56,.67,n.n===36?1.35:.47,.29][i];
+        energy[j]+=n.v/127*Math.exp(-age/(.048+n.d*.44))*[.21,.56,.67,.47,.29,1.35,.27,.39,.2][i];
       }
     }
   });

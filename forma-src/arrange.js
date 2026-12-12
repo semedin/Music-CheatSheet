@@ -47,11 +47,12 @@ function arrange(s,phrase){
       const bar=start/16+k, srcBar=bar%4;
       const push=Math.sin(bar*1.7+contour)*.009;
       for(const [i,source] of phrase.tracks.entries()){
+        if(i>=RISE)continue;
         const lane=s.tracks[i];
         for(const n of source.notes){
           if(Math.floor(n.step/16)!==srcBar)continue;
           const h=n.step%16, local=k*16+h, step=start+local;
-          const kick=i===3&&n.n===36, hat=i===3&&n.n>=42;
+          const kick=i===KICK, hat=i===3&&n.n>=42;
           const p=local/len;
           const wave=Math.sin(p*Math.PI*2+contour);
           let intensity=.82+.08*wave;
@@ -98,7 +99,7 @@ function arrange(s,phrase){
           const time=Math.max(start/4,n.t+4*(bar-srcBar)+timeShift);
           const level=kick?.94+.065*intensity:i===2?.77+.24*intensity:.44+.62*intensity;
           const top=hat?(role==='Build'?.38+p*.96:role==='Groove'?.62+.5*p:role==='Drop'?1.21:1):1;
-          const v=Math.min(127,Math.round(n.v*top*level*(kick?1:.95+random()*.09)));
+          const v=Math.max(1,Math.min(127,Math.round(n.v*top*level*(kick?1:.95+random()*.09))));
           const tone=Math.max(.04,Math.min(.97,n.tone+.77*(intensity-.8)+.065*wave));
           const lift=canVary&&i===1&&role==='Build'&&p>.65&&n.n<70&&h%3===0;
           tracks[i].notes.push({...n,n:n.n+(lift?12:0),step,t:time,v,tone,
@@ -114,6 +115,37 @@ function arrange(s,phrase){
         const step=start+j;
         if(j<len-12 && j%2 || drums.some(n=>n.step===step&&n.n===38))continue;
         drums.push({n:38,step,t:offset(step,s.swing),d:.09,v:Math.round(30+64*(1-(len-j)/24)),tone:j/len});
+      }
+    }
+    // Anchor the lift to the last beat and the fall to the first. Keep
+    // ornaments independent of the groove RNG and avoid crowding the hook.
+    for(const i of [RISE,FALL,CANDY]){
+      if(!fxEnabled(s,i,section))continue;
+      const lane=s.tracks[i];
+      const rng=OT.rng(251+lane.seed*737+section*47);
+      const automatic=i===CANDY&&!Object.keys(lane.edits).length;
+      const sparse=new Set();
+      if(automatic){
+        for(let bar=0;bar<bars;bar+=4){
+          const candidates=Array.from({length:Math.min(4,bars-bar)},(_,j)=>bar+j);
+          const weight=k=>{
+            const count=tracks[1].notes.filter(n=>n.step>=start+k*16&&n.step<start+k*16+16).length;
+            return count*.1+rng()+(k===0&&role==='Drop'?1:0);
+          };
+          const choice=candidates.map(k=>[k,weight(k)]).sort((a,b)=>a[1]-b[1])[0][0];
+          sparse.add(choice);
+        }
+      }
+      const anchor=i===RISE?start+len-64:start;
+      const end=i===CANDY?start+len:anchor+64;
+      for(let pos=anchor;pos<end;pos+=64){
+        for(const n of phrase.tracks[i].notes){
+          const step=n.step+pos;
+          if(step<start||step>=start+len||automatic&&!sparse.has(Math.floor((step-start)/16)))continue;
+          const t=step/4, d=Math.min(n.d,(start+len)/4-t-.002);
+          const v=automatic?Math.round(n.v*(.8+.32*rng())):n.v;
+          tracks[i].notes.push({...n,step,t,d,v});
+        }
       }
     }
     start+=len;
@@ -148,13 +180,14 @@ function suggest(base,variant,seed){
   const [name,description,id,lanes,form]=recipes[order[variant%order.length]];
   const donor=scene(id);
   const changed=[];
-  for(const i of lanes){
+  for(const i of lanes.includes(3)?[...lanes,KICK]:lanes){
     const t=copy.tracks[i];
     if(t.lock||t.taps||Object.keys(t.edits).length||i===4&&copy.vocal)continue;
     Object.assign(t,{patch:donor.tracks[i].patch,style:donor.style,dark:!!donor.tracks[i].dark,
       seed:donor.tracks[i].seed+seed,mute:false});
     changed.push(parts[i]);
   }
+  resetPlacements(copy);
   copy.form=form;
   copy.take=seed;
   if(changed.includes('Bass')){
@@ -162,4 +195,37 @@ function suggest(base,variant,seed){
   }
   copy.name=base.name.split(' / ')[0]+' / '+name;
   return {name,description,changed,state:copy};
+}
+
+function resetPlacements(s){
+  for(const lane of s.tracks.slice(RISE))delete lane.placements;
+}
+function fxEnabled(s,i,j){
+  return s.tracks[i].placements?.[j]??autoPlacement(s,i,j);
+}
+function autoPlacement(s,i,j){
+  const role=s.form[j][0], next=s.form[(j+1)%s.form.length][0];
+  if(i===RISE)return role==='Build'||['Drop','Open','Pulse'].includes(next)||role==='Break'&&next==='Groove';
+  if(i===FALL)return ['Drop','Break','Release','Open'].includes(role);
+  return role!=='Voice'&&role!=='Build';
+}
+
+// Semitone trajectories shared by the synth and MIDI pitch wheel.
+function fxBend(i,patch,x){
+  if(i===RISE)return [12*x*x,.3*x,7*x,12*(1-(1-x)**3),9*x+2*Math.sin(x*12),12*x**4][patch];
+  return -[12*x**.6,7*x,.25*x,5*x,12*(1-(1-x)**4),10*x*x][patch];
+}
+function withBends(s,track){
+  const i=track.ch;
+  if(i!==RISE&&i!==FALL)return track;
+  const cc=[[101,0],[100,0],[6,12],[38,0],[101,127],[100,127]].map(([cc,v])=>({t:0,cc,v}));
+  const pb=[];
+  for(const {t,d} of track.notes){
+    const steps=Math.ceil(d*32);
+    for(let k=0;k<steps;k++){
+      pb.push({t:t+d*k/steps,v:8191*fxBend(i,s.tracks[i].patch,k/steps)/12});
+    }
+    pb.push({t:t+d,v:0});
+  }
+  return {...track,cc,pb};
 }

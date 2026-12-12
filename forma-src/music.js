@@ -1,12 +1,17 @@
 // Four bars. Patterns are sixteenth-note positions in hexadecimal.
 // Notes carry both a grid address for editing and performed timing for audio and MIDI.
-const parts = ['Chords', 'Melody', 'Bass', 'Drums', 'Voice'];
+const KICK=5, RISE=6, FALL=7, CANDY=8;
+const parts = ['Chords','Melody','Bass','Drums','Voice','Kick','Riser','Downlifter','Ear candy'];
 const patches = [
-  ['Velvet keys','Analog pad','Dub stab','Soft organ','Halo pad','Dub fog'],
-  ['Glass pluck','Silk lead','FM bell','Marimba','Prism saw','Rotor','Oxide'],
-  ['Round sub','Rubber bass','Deep 808','Reese','Pressure','Rumble','Knock','Undercut','Cavern','Roller'],
-  ['Studio 909','Dusty kit','Warehouse','Trap kit','Piston','Concrete','Carbon'],
-  ['Air choir','Vowel cut','Whisper','Low chant','Vapour']
+  ['Velvet keys','Analog pad','Dub stab','Soft organ','Halo pad','Dub fog','Felt','Slow brass','Choir pad'],
+  ['Glass pluck','Silk lead','FM bell','Marimba','Prism saw','Rotor','Oxide','Wire','Reed','Glass bow'],
+  ['Round sub','Rubber bass','Deep 808','Reese','Pressure','Rumble','Knock','Undercut','Cavern','Roller','Furnace','Sine fold','Plasma'],
+  ['Studio 909','Dusty kit','Warehouse','Trap kit','Piston','Concrete','Carbon','Shards','Dry wood','Tape kit'],
+  ['Air choir','Vowel cut','Whisper','Low chant','Vapour','Hushed','Monks','Fracture'],
+  ['Studio 909','Dusty','Warehouse','Trap','Piston','Concrete','Carbon','Basalt','Dusk 808','Punch','Iron','Felt kick','Vault','Overload','Tight 909','Aftershock'],
+  ['Spiral','Reverse keys','Ratchet','Suction','Orbit up','Tape pull'],
+  ['Brake','Glass fall','Afterglow','Ricochet','Sub dive','Flare'],
+  ['Relay clicks','Bottle taps','Dust flecks','Dub ping','Skip','Ice chips']
 ];
 const styles = [
   // name, tempo, swing, sounds, kicks, backbeats, hats, bass, chord rhythm, hook
@@ -68,9 +73,25 @@ const scenes=[
   ['Side Street',2,5,88,1,'00214',.31,.49,18,'Dusty backbeat',22,16,[1,4]],
   ['Cassette',8,7,77,2,'06014',.19,.33,37,'Loose keys',10,16,[4]],
   ['Back Row',4,3,146,3,'56234',.32,.66,26,'Half-time 808',8,32,[4]],
-  ['Dead Air',4,5,138,4,'05234',.28,.34,31,'Sparse trap',25,16,[1]]
+  ['Dead Air',4,5,138,4,'05234',.28,.34,31,'Sparse trap',25,16,[1]],
+  // Sound banks may also specify kick, riser and downlift independently.
+  ['Rift',9,5,140,0,[5,7,10,7,5,7,0,3],.38,.68,35,'Iron pulse & spiral',10,32,[4]],
+  ['Low Mass',9,4,137,0,[8,5,8,9,6,12,3,2],.24,.49,47,'Choir & suction',13,64,[1]],
+  ['Razor',7,3,144,0,[7,7,12,7,7,13,2,0],.48,.76,22,'Accelerating stabs',21,32,[0,4]],
+  ['Shutter',7,7,136,0,[5,8,10,9,4,10,5,4],.28,.61,20,'Metal & tape',14,16,[1,4]],
+  ['Half Moon',3,2,125,7,[8,9,11,8,5,15,1,1],.53,.61,54,'Reversed harmony',12,32,[4]],
+  ['Warm Front',3,8,123,3,[7,8,10,9,5,14,4,2],.4,.4,35,'Brass & bowed lead',19,64,[4]],
+  ['Slip Joint',10,5,129,0,[6,7,9,8,7,9,2,3],.56,.67,25,'Clipped vocal groove',26,16,[0]],
+  ['Trick Light',10,7,127,0,[5,8,12,7,5,14,3,5],.37,.72,31,'Rubber & reverse',22,32,[4]],
+  ['Silhouette',0,2,119,1,[6,9,11,9,6,11,1,2],.25,.36,48,'Felt house',11,16,[4]],
+  ['Kindling',5,4,117,6,[7,7,10,8,5,9,4,1],.45,.54,31,'Wood & wire',21,32,[1]],
+  ['Dark Room',1,5,133,4,[6,8,12,9,7,7,5,3],.41,.63,22,'Two-step pressure',12,32,[1]],
+  ['Vector',6,7,172,3,[8,7,10,7,4,9,0,0],.32,.81,32,'Broken stabs',24,16,[4]],
+  ['Basement',2,9,90,4,[6,8,11,9,5,11,1,5],.32,.41,18,'Tape & felt',10,16,[1,4]],
+  ['Half Speed',4,5,140,3,[8,9,12,7,6,8,5,4],.26,.55,36,'808 & haze',18,32,[4]],
+  ['Night Mail',8,3,79,6,[6,7,11,8,5,11,1,1],.24,.32,27,'Dusty keys',19,16,[1,4]]
 ];
-function scene(index){
+function baseScene(index){
   const [name,style,key,bpm,prog,sounds,x,y,space]=scenes[index];
   if(index>=17){
     const [take,bars,muted]=scenes[index].slice(10);
@@ -78,7 +99,7 @@ function scene(index){
     const degrees=dark&&style!==3?[0,0,0,0]:[...progressions[prog]];
     return {name,style,key,bpm,major:false,swing:styles[style].swing,
       space,x,y,drive:55,pump:80,drift:false,degrees,form:arc(take,bars),take,
-      tracks:parts.map((_,i)=>({dark,patch:Number(sounds[i]),seed:take+7*i,
+      tracks:parts.slice(0,5).map((_,i)=>({dark,patch:Number(sounds[i]),seed:take+7*i,
         taps:null,mute:muted.includes(i),lock:null,edits:{}}))};
   }
   if(index>=10){
@@ -92,14 +113,14 @@ function scene(index){
       [[4],74,86,[0,0,0,0]]
     ][index-10];
     return {name,style,key,bpm,major:false,swing:styles[style].swing,
-      space,x,y,drive,pump,drift:false,degrees,form:index===15?entrance():index===16?cutaway():arc(index-10),take:index-10,tracks:parts.map((_,i)=>({
+      space,x,y,drive,pump,drift:false,degrees,form:index===15?entrance():index===16?cutaway():arc(index-10),take:index-10,tracks:parts.slice(0,5).map((_,i)=>({
         dark:true,patch:Number(sounds[i]),seed:3*i+index-10,taps:null,
         mute:muted.includes(i),lock:null,edits:{}
       }))};
   }
   const rhythmOnly=['Pressure Drop','Knock Code','Undertow'].includes(name);
   const vocal=['Night Signal','Ghost Choir','Undertow'].includes(name);
-  const tracks=parts.map((part,i)=>{
+  const tracks=parts.slice(0,5).map((part,i)=>{
     const mute=(rhythmOnly && i<2) || (name==='Ghost Choir' && part==='Melody') ||
       (part==='Voice' && !vocal);
     const taps=name==='Knock Code' && part==='Bass' ? [2,6,9,10,14] : null;
@@ -108,7 +129,27 @@ function scene(index){
   return {name,style,key,bpm,major:name==='Knock Code',swing:styles[style].swing,
     space,x,y,drift:false,degrees:[...progressions[prog]],tracks};
 }
-const initial = () => scene(10);
+// Five-lane sessions stored the kick in Drums. Preserve per-step overrides,
+// including an empty step (an intentional rest), and keep new FX muted on load.
+function expandTracks(s,index=null){
+  if(s.tracks.length===parts.length)return s;
+  const drums=s.tracks[3], kick=structuredClone(drums);
+  for(const [step,group] of Object.entries(drums.edits)){
+    kick.edits[step]=group.filter(n=>n.n===36);
+    drums.edits[step]=group.filter(n=>n.n!==36);
+  }
+  const sounds=index==null?[]:scenes[index][5];
+  kick.patch=sounds[5]??drums.patch;
+  s.tracks.push(kick);
+  for(const i of [RISE,FALL,CANDY]){
+    const seed=(index??0)+i;
+    s.tracks.push({patch:sounds[i]??seed%6,seed,mute:index==null||!s.form?.length,
+      lock:null,edits:{},level:i===RISE?73:i===FALL?68:62});
+  }
+  return s;
+}
+function scene(index){return expandTracks(baseScene(index),index)}
+const initial = () => scene(36);
 
 function harmony(s) {
   const scale = s.major ? 'major' : 'minor';
@@ -141,6 +182,35 @@ function compose(s) {
         const start=base+step;
         notes.push({step:start,n,len:Math.min(16-step,len),v,tone:position(pad,start).x});
       };
+      if(i===KICK){
+        const hits=steps(g.kick);
+        if(!track.dark&&![3,7,9].includes(pad.style)){
+          if(seed%3===1)hits.push(11);
+          if(seed%3===2)hits.push(3);
+          if(b===3&&y>.45)hits.push(14);
+        }else if(track.fill!=null){
+          if(track.fill===1&&b%2)hits.push(14);
+          if(track.fill===2&&b===3)hits.splice(3,1,11,14);
+          if(track.fill===3&&b===1)hits.push(7);
+        }
+        for(const h of new Set(hits))put(h,36,1,h%4?91:119);
+        continue;
+      }
+      if(i>=RISE){
+        // The source phrase ends in a lift and opens on a response.
+        if(i===RISE&&b===3){
+          const len=[16,12,8][seed%3];
+          put(16-len,48+chords[0].root,len,97);
+        }
+        if(i===FALL&&b===0)put(0,48+root,[6,10,14][seed%3],99);
+        if(i===CANDY){
+          const rng=OT.rng(79+seed*283+b);
+          const h=[3,6,9,11,14][Math.floor(rng()*5)];
+          put(h,60+root+(b%2?iv[2]:0),2,64+Math.floor(rng()*34));
+          if(h<=11&&rng()<.5)put(h+3,60+root,1,53);
+        }
+        continue;
+      }
       if(track.dark){
         technoBar({i,b,track,x,y,style:pad.style,root,iv,put});
         continue;
@@ -230,11 +300,6 @@ function compose(s) {
           put(start,note,chopped?(j%2?1:2):j===0?3:5,j%2?94:77);
         }
       }else{
-        const kick=steps(g.kick);
-        if(!techno && seed%3===1) kick.push(11);
-        if(!techno && seed%3===2) kick.push(3);
-        if(b===3 && y>.45 && !techno) kick.push(14);
-        for(const h of new Set(kick)) put(h,36,1,h%4?91:119);
         for(const h of steps(g.snare)) put(h,38,1,108);
         const hats=steps(g.hat);
         if(y>.42) hats.push(...steps(seed%2?'17d':'35b'));
@@ -257,22 +322,22 @@ function compose(s) {
     notes.sort((a,b)=>a.step-b.step || a.n-b.n);
     notes.forEach((note,j)=>{
       if(i===1)occupied.add(note.step);
-      const next=notes.slice(j+1).find(o=>i===1||i===2||i===4||o.n===note.n);
+      const next=notes.slice(j+1).find(o=>i===1||i===2||i>=4||o.n===note.n);
       const end=Math.min(note.step+note.len,next?.step??64);
       // Shared pocket across repetitions, small differences between takes.
       // Keep downbeat kicks on the grid, pull the bass forward and lay the snare back.
       const random=OT.rng(901+seed*107+note.step*29+note.n);
       const loose=[.6,.8,1.5,.4,.7,1,.5,.3,1.9,.45,.74][pad.style];
       const roll=i===0?notes.filter(o=>o.step===note.step && o.n<note.n).length:0;
-      const ms=[3+roll*6,7,-4,note.n===38?14:3,11][i]+(random()-.5)*8;
-      const shift=i===3&&note.n===36?0:ms*loose*s.bpm/60000;
-      note.t=Math.min(offset(note.step+1,s.swing)-.06,Math.max(0,offset(note.step,s.swing)+shift));
+      const ms=([3+roll*6,7,-4,note.n===38?14:3,11][i]??0)+(random()-.5)*8;
+      const shift=i>=KICK?0:ms*loose*s.bpm/60000;
+      note.t=i>=RISE?note.step/4:Math.min(offset(note.step+1,s.swing)-.06,Math.max(0,offset(note.step,s.swing)+shift));
       const limit=next?offset(next.step,s.swing)-(track.dark&&i===2?.016:.038):16;
       const gate=i===2 && track.dark ? .995 : i===2?(track.patch>=4?.94:.8):.85+random()*.09;
-      note.d=Math.max(.02,Math.min(limit-note.t,(offset(end,s.swing)-note.t)*gate,16-note.t));
-      note.v=Math.min(127,Math.round(note.v*(.92+random()*.1)*(1+.035*Math.sin(note.step*.29))));
+      note.d=i>=RISE?(end-note.step)/4-.01:Math.max(.02,Math.min(limit-note.t,(offset(end,s.swing)-note.t)*gate,16-note.t));
+      if(!edits[note.step])note.v=Math.min(127,Math.round(note.v*(.92+random()*.1)*(1+.035*Math.sin(note.step*.29))));
     });
-    return {name:parts[i],ch:i===3?9:i,notes};
+    return {name:parts[i],ch:i===3||i===KICK?9:i,notes};
   });
   if(s.vocal){
     const interval=s.vocal.bars*4;
@@ -285,7 +350,7 @@ function compose(s) {
 }
 function midi(s,tracks){
   const {beats,markers}=arrange(s,compose(s));
-  return OT.writeMidi(tracks,{bpm:s.bpm,beats,name:s.name,markers});
+  return OT.writeMidi(tracks.map(track=>withBends(s,track)),{bpm:s.bpm,beats,name:s.name,markers});
 }
 
 // A repeating pedal and interlocking percussion carry techno phrases.
@@ -311,7 +376,7 @@ function technoBar({i,b,track,x,y,style,root,iv,put}){
       put(h,low+jump,gate,pickup?78:accent?118:107);
     }
   }else if(i===3){
-    for(const h of [0,4,8,12])put(h,36,1,119);
+
     const hats=new Set([2,6,10,14]);
     if(y>.31)for(const h of steps(rotate(['37bf','159d','359f','179b'])))hats.add(h);
     if(y>.63)for(const h of steps('13579bdf'))hats.add(h);

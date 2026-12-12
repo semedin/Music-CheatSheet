@@ -45,7 +45,57 @@ function technoRack(ctx,node,channels,bpm,room){
         const env=exp(-2.2*t)*Math.min(1,(len-t)/(.28*len))**2;
         return env*tanh(drive*core+1.6*beater);
       };
-    },drumBus,time,.69*vel);
+    },channels[KICK],time,.69*vel);
+  }
+  // Tail pitch, length, pitch envelope, drive, beater, shell overtone.
+  const kicks=[
+    [43,.32,75,25,2.1,.54,.21], [38,.78,48,42,1.3,.14,.08],
+    [58,.18,108,39,1.9,.85,.31], [49,.26,83,21,2.6,.97,.45],
+    [54,.23,42,25,1.12,.08,.23], [40,.39,61,17,1.72,.35,.17],
+    [46,.31,98,31,3.8,.73,.47], [55,.215,85,32,1.52,.47,.12],
+    [42,.48,66,21,1.93,.36,.25]
+  ];
+  function designedKick(patch,time,vel){
+    const [f,len,sweep,speed,drive,click,ring]=kicks[patch-7];
+    sample('shell'+patch,len,()=>{
+      const rng=OT.rng(107+patch);
+      let phase=0,lp=0;
+      return u=>{
+        phase+=tau/sr*(f+sweep*exp(-u*speed)+click*315*exp(-u*280));
+        const grit=(rng()*2-1)*click;
+        lp+=.52*(grit-lp);
+        const edge=(lp+.43*sin(phase*5.7))*exp(-u*247)*click;
+        const shell=sin(phase)+ring*sin(phase*2.013)*exp(-u*14);
+        const air=patch===15?.24*sin(phase*1.49)*sin(PI*u/len)**2:0;
+        const decay=exp(-(patch===8?2.45:1.55)*u/len)*Math.min(1,(len-u)/(.23*len))**2;
+        return (.88*tanh(drive*(shell+edge))+air)*decay;
+      };
+    },channels[KICK],time,.82*vel);
+  }
+  function kit(n,t,patch,vel){
+    const wood=patch===8,tape=patch===9,rim=n.n===37,clap=n.n===38;
+    const length=rim?.09:clap?.22:n.n===46?.18:.057;
+    const pan=rim?-.3:clap?0:.34*sin(n.step);
+    const dest=node('StereoPanner',drumBus,{pan});
+    const hp=node('BiquadFilter',dest,{type:'highpass',frequency:clap?130:rim?330:wood?3000:tape?4200:6700});
+    const variation=n.step%5;
+    sample(['kit',patch,n.n,variation].join('/'),length,()=>{
+      const rng=OT.rng(972+variation);
+      let z=0;
+      return u=>{
+        const w=rng()*2-1;
+        z+=(tape?.19:.54)*(w-z);
+        const f=tau*u*(wood?530:tape?350:760);
+        const ring=sin(f)+.53*sin(f*(wood?1.67:2.41));
+        if(rim)return (.58*ring+.32*w)*exp(-u*(wood?43:77));
+        if(clap){
+          const slap=u<.025?exp(-370*(u%.008)):0;
+          return (.78*z+.29*sin(f*.42))*exp(-u*19)+.57*w*slap;
+        }
+        const glint=sin(13*f)*sin(4.27*f);
+        return (wood?.63*ring+z:tape?1.6*z:.53*w+.37*glint)*exp(-u*4/length);
+      };
+    },hp,t,vel*(clap?.27:rim?.21:.28));
   }
   function metal(n,t,vel,carbon){
     const open=n.n===46,clap=n.n===38,rim=n.n===37;
@@ -98,6 +148,9 @@ function technoRack(ctx,node,channels,bpm,room){
         const upper=.53*sin(phase*2+.32)+.41*sin(phase*3+.4)+
           (.19+.41*edge)*sin(phase*4)+.17*sin(phase*5)+.1*sin(phase*7);
         let body=tanh((.68+grit*3.4)*upper);
+        if(patch===10)body=tanh((1+grit*4)*(sin(phase*2)+.55*sin(phase*3+edge*2)));
+        if(patch===11)body=sin((2.3+grit*3+edge)*pure)*.72;
+        if(patch===12)body=tanh((.7+grit*2)*sin(phase*2+sin(phase*3)*(.32+edge*3)));
         if(deep){
           // Short damped reflections, with a noisy excitation for the room tail.
           rumble+=.19*(reflections[idx]-rumble);
@@ -165,8 +218,11 @@ function technoRack(ctx,node,channels,bpm,room){
   }
   function hit(i,n,t,d,patch,drive){
     const vel=n.v/110;
-    if(i===3){
-      if(n.n===36)kick(patch===6,t,vel);
+    if(i===KICK){
+      if(patch>=7)designedKick(patch,t,vel);
+      else kick(patch===6,t,vel);
+    }else if(i===3){
+      if(patch>=7)kit(n,t,patch,vel);
       else metal(n,t,vel,patch===6);
     }else if(i===2)weight(n,t,d,patch,drive);
     else haze(i,n,t,d,patch,vel);
