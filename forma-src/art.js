@@ -57,16 +57,16 @@ function landscape(canvas,x,y){
   }
 }
 
-function waveform(canvas,tracks,progress){
+function waveform(canvas,tracks,progress,beats){
   const {c,w,h}=surface(canvas);
   const bins=Math.floor(w/3.2);
   const energy=new Float32Array(bins);
   tracks.forEach(({notes},i)=>{
     if(state.tracks[i].mute)return;
     for(const n of notes){
-      const start=Math.floor(n.t*bins/16);
+      const start=Math.floor(n.t*bins/beats);
       for(let j=start;j<bins;j++){
-        const age=(j-start)*16/bins;
+        const age=(j-start)*beats/bins;
         if(age>n.d+.5) break;
         energy[j]+=n.v/127*Math.exp(-age/(.048+n.d*.44))*[.21,.56,.67,n.n===36?1.35:.47,.29][i];
       }

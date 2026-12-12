@@ -1,3 +1,6 @@
+// Uploaded audio is held in this tab only. Session/snapshot data stores
+// trim and trigger settings, never the audio bytes.
+const localVoices=new Map();
 // The same voices, timing and effects run in the interactive and offline contexts.
 function bus(ctx, s, volume=1) {
   const node=(type,to,settings={})=>{
@@ -10,7 +13,13 @@ function bus(ctx, s, volume=1) {
     return n;
   };
   const out=node('Gain',ctx.destination,{gain:volume});
-  const mix=node('DynamicsCompressor',out,{threshold:-12,knee:9,ratio:4,attack:.004,release:.16});
+  // Soft knee above -2 dBFS leaves room for strong combined transients.
+  const ceiling=Float32Array.from({length:4097},(_,k)=>{
+    const x=(k-2048)/1024;
+    return Math.abs(x)<=.79?x:Math.sign(x)*(.79+.15*Math.tanh((Math.abs(x)-.79)/.15));
+  });
+  const safe=node('WaveShaper',out,{curve:ceiling});
+  const mix=node('DynamicsCompressor',node('Gain',safe,{gain:.5}),{threshold:-12,knee:9,ratio:4,attack:.004,release:.16});
   const room=node('Gain',mix,{gain:s.space/140});
   const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
   const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.65),ctx.sampleRate);
@@ -39,7 +48,24 @@ function bus(ctx, s, volume=1) {
     if(i===1||i===4) channel.connect(node('Gain',delay,{gain:i===4?1.32:.78}));
     return channel;
   });
-  function hit(i,n,t,d,patch){
+  const rack=technoRack(ctx,node,channels,s.bpm,room);
+  function hit(i,n,t,d,patch,drive=s.drive??60){
+    if(n.clip){
+      const buffer=localVoices.get(n.clip.id);
+      if(!buffer)return;
+      const duration=Math.min(d,buffer.duration-n.clip.offset);
+      if(duration<=0)return;
+      const hp=node('BiquadFilter',channels[4],{type:'highpass',frequency:145});
+      const amp=node('Gain',hp);
+      const gain=n.v/110*.27;
+      amp.gain.setValueAtTime(0,t);
+      amp.gain.linearRampToValueAtTime(gain,t+Math.min(.004,duration/3));
+      amp.gain.setValueAtTime(gain,t+duration-Math.min(.04,duration/3));
+      amp.gain.linearRampToValueAtTime(0,t+duration);
+      node('BufferSource',amp,{buffer}).start(t,n.clip.offset,duration);
+      return;
+    }
+    if(patch>=[5,5,7,5,4][i])return rack.hit(i,n,t,d,patch,drive);
     const vel=n.v/110, pitch=OT.hz(n.n), bright=.45+n.tone*1.18;
     const pan=i===3&&n.n===42?(n.step%4===1?-.7:.7):i===0?(n.n%7-3)*.22:i===1?.32*Math.sin(n.step):i===3&&n.n>40?.36:0;
     const dest=node('StereoPanner',channels[i],{pan});
@@ -193,28 +219,44 @@ function bus(ctx, s, volume=1) {
       }
     }
   }
-  return {hit,out,room,channels};
+  return {hit,out,room,channels,duck:rack.duck};
 }
 
 async function renderAudio(s,tracks,solo=-1){
-  const sr=44100, beat=60/s.bpm, frames=Math.round(16*beat*sr);
-  // Print the second pass to carry tails over the loop boundary.
-  const ctx=new OfflineAudioContext(2,frames*2,sr);
-  const graph=bus(ctx,s);
-  tracks.forEach(({notes},i)=>{
-    if(solo===-1?s.tracks[i].mute:i!==solo) return;
-    for(let loop=0;loop<2;loop++) for(const n of notes)
-      graph.hit(i,n,loop*frames/sr+n.t*beat,n.d*beat,s.tracks[i].patch);
-  });
-  const buffer=await ctx.startRendering();
+  const sr=44100, beat=60/s.bpm, frames=Math.round(beatsOf(s)*beat*sr);
+  // Bound memory use for long forms. Include two bars before each chunk
+  // so releases, ducking, compressor history and tempo echoes cross the seam.
+  const chunk=Math.round(32*beat*sr);
+  const lead=Math.round((s.vocal?20:8)*beat*sr);
   const data=new Uint8Array(44+frames*4), view=new DataView(data.buffer);
   const str=(i,a)=>data.set(new TextEncoder().encode(a),i);
   const u32=(i,v)=>view.setUint32(i,v,true),u16=(i,v)=>view.setUint16(i,v,true);
   str(0,'RIFF'); u32(4,data.length-8); str(8,'WAVEfmt ');u32(16,16);u16(20,1);u16(22,2);
   u32(24,sr);u32(28,sr*4);u16(32,4);u16(34,16);str(36,'data');u32(40,frames*4);
-  for(let c=0;c<2;c++){
-    const samples=buffer.getChannelData(c);
-    for(let i=0;i<frames;i++) view.setInt16(44+i*4+c*2,Math.round(32767*Math.max(-1,Math.min(1,samples[i+frames]))),true);
+  for(let start=0;start<frames;start+=chunk){
+    const count=Math.min(chunk,frames-start);
+    const ctx=new OfflineAudioContext(2,lead+count,sr);
+    const graph=bus(ctx,s);
+    for(let pass=-Math.ceil(lead/frames);pass<=0;pass++){
+      tracks.forEach(({notes},i)=>{
+        const audible=solo===-1?!s.tracks[i].mute:i===solo;
+        if(!audible&&i!==3)return;
+        for(const n of notes){
+          const at=pass*frames+Math.round(n.t*beat*sr)+lead-start;
+          if(at<0||at>=lead+count)continue;
+          if(i===3&&n.n===36&&!s.tracks[3].mute)graph.duck(at/sr,s.pump??80);
+          if(audible)graph.hit(i,n,at/sr,n.d*beat,s.tracks[i].patch);
+        }
+      });
+    }
+    const buffer=await ctx.startRendering();
+    for(let c=0;c<2;c++){
+      const samples=buffer.getChannelData(c);
+      for(let j=0;j<count;j++){
+        const value=Math.max(-1,Math.min(1,samples[j+lead]));
+        view.setInt16(44+(start+j)*4+c*2,Math.round(32767*value),true);
+      }
+    }
   }
   return data;
 }
