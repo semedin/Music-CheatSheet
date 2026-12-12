@@ -9,7 +9,7 @@ synthesis. There is no server, account, install or package manager.
 
 1. Keep every file in **one folder**. Pages link to each other by file name.
 2. Open **[`index.html`](index.html)**, the home page. It lists every page, the notes and the MIDI packs, with search (<kbd>/</kbd>).
-3. Every page has the same top bar: **Home · Motif Studio · Breeder · Arps · Pocket · Basslines · Tech House · V2 Studio · Trance · X-Ray · Blueprint · Transplant · Outside · Drums · Rumble · Sound design · Field guides**.
+3. Every page has the same top bar: **Home · Motif Studio · Breeder · Arps · Pocket · Basslines · Tech House · V2 Studio · Trance · X-Ray · Blueprint · Transplant · Outside · Hip hop · Drums · Rumble · Sound design · Field guides**.
 
 Use headphones or monitors: several labs work below 150 Hz, where laptop speakers are silent.
 
@@ -34,6 +34,7 @@ Use headphones or monitors: several labs work below 150 Hz, where laptop speaker
 | Page | What it is | Notes | Built from |
 |---|---|---|---|
 | [`outside.html`](outside.html) | **Outside, hear your track everywhere but the studio.** Drop in your mix and walk it through a club night while it plays: the booth, the floor, the sub stack, the back bar, the toilets, the smoking area, the queue, a festival field, the car home, a Bluetooth speaker, a laptop and a phone. Each place is a modelled room and playback system, with synthesised crowds, road noise and doors that swing. A report scores all twelve, says what broke (the bass note, the kick, mono, the gaps in the low end, low-mid build-up) and ranks the fixes as steps in Live. Flip to the studio and back with one key, A/B a reference in the same room, export the report and a WAV of the drop in any place. | [OUTSIDE.md](OUTSIDE.md) | `outside-src/` |
+| [`hiphop-drums.html`](hiphop-drums.html), [`hiphop-chords.html`](hiphop-chords.html), [`hiphop-flow.html`](hiphop-flow.html) | **80s/90s hip hop toolkit.** An MPC-style drum machine across six eras (swing, snare push, humanize, chain mode), 4-bar chord and melody ideas per era with a 1995/2026 sound switch, and a Finnish/English rap flow lab that places syllables on the beat, finds rhymes and plays the rhythm over a boom bap loop. Each page exports MIDI as a zip. | [HIPHOP.md](HIPHOP.md) | `hiphop-src/` |
 | [`xray.html`](xray.html) | **X-Ray, look inside a reference track.** Drop in an MP3, WAV, FLAC or AAC. Get tempo, key, the arrangement in bars, drum pattern and swing, chords, kick note, LUFS and tonal balance; A/B it loudness-matched against your mix; export a skeleton MIDI for Ableton. | [XRAY.md](XRAY.md) | hand-edited (tested by `xray-tests.mjs`) |
 | [`blueprint.html`](blueprint.html) | **Blueprint, the arrangement and every move in it.** Drop in a reference track. Get its arrangement drawn bar by bar, every transition move found (filter sweeps with the cutoff traced, risers, rolls, gaps, delay throws, stutters, tape stops, sidechain, width, fades) and a recipe for each in Live; export it as MIDI with CC74 automation. | [BLUEPRINT.md](BLUEPRINT.md) | `blueprint-src/` |
 

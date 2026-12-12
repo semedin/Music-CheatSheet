@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rap Flow Lab</title>
+<meta name="claude:search" content="A rap writing and flow helper for Finnish and English, styled like an MPC sampler to pair with drum machine and chords pages. Type four bars of lyrics, see the syllables placed on the beat with stress and vowel colours, hear the rhythm over a boom bap beat, and check speed and rhymes. Includes a vowel-matching rhyme finder, language rules for Finnish and English, a tempo table, a 16-bar verse map and a song idea generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby reference, hands-on; third page of the MPC set
+   IDEA the same grey MPC, now showing words: four bar lanes like a sequencer with syllable chips on the beat
+   PICTURE four lanes of the typed bars, syllables placed on the 16th grid, kick/snare marks, playhead
+   COLOUR hardware grey, ink, MPC red; vowel colours only inside chips
+   TYPE Archivo 800 + Archivo, VT323 on the LCD
+   LAYOUT modest title, machine full width (inputs above lanes), then finder, rules, tempo, ideas */
+:root{color-scheme:light dark;--bg:light-dark(#d8d5ce,#1a1917);--panel:light-dark(#ebe9e3,#25241f);--ink:light-dark(#141311,#f0ede5);--mute:light-dark(#5d5a53,#a8a49a);--pad:light-dark(#c4c0b6,#34322d);--pad2:light-dark(#b7b2a7,#3d3b35);--red:#d42a1f;--lcd:light-dark(#b8c2a0,#9aa585);--lcdink:#1d2316;--line:light-dark(#a9a59b,#45423b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);text-wrap:balance}
+h3{font-size:19px}
+.scroll{overflow-x:auto}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- site-nav:start --><div id="site-nav" role="navigation" aria-label="All Fieldwork pages"><style>#site-nav{all:initial;box-sizing:border-box;display:flex;align-items:center;gap:2px;width:100%;padding:6px 12px;overflow-x:auto;background:#171e22;color:#c9cdc2;font:500 13px/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;position:relative;z-index:1000;scrollbar-width:thin}#site-nav a{all:unset;display:inline-block;padding:5px 9px;border-radius:4px;color:#c9cdc2;white-space:nowrap;cursor:pointer}#site-nav a:hover{color:#fff;background:#283237}#site-nav a:focus-visible{outline:2px solid #ffc96e;outline-offset:1px}#site-nav a[aria-current=page]{color:#171e22;background:#ffc96e}#site-nav .sn-brand{font-weight:800;letter-spacing:.08em;color:#fff;margin-right:6px}@media print{#site-nav{display:none}}</style><a href="index.html" data-files="index.html" class="sn-brand">FIELDWORK</a><a href="fieldwork-v3.html" data-files="fieldwork-v3.html">Motif Studio</a><a href="breeder.html" data-files="breeder.html">Breeder</a><a href="orbit.html" data-files="orbit.html">Arps</a><a href="pocket.html" data-files="pocket.html">Pocket</a><a href="wow.html" data-files="wow.html">Basslines</a><a href="talk.html" data-files="talk.html">Tech House</a><a href="studio-v2.html" data-files="studio-v2.html melody-v2.html chords-v2.html bass-v2.html">V2 Studio</a><a href="trance.html" data-files="trance.html">Trance</a><a href="xray.html" data-files="xray.html">X-Ray</a><a href="blueprint.html" data-files="blueprint.html">Blueprint</a><a href="transplant.html" data-files="transplant.html">Transplant</a><a href="outside.html" data-files="outside.html">Outside</a><a href="hiphop-drums.html" data-files="hiphop-drums.html hiphop-chords.html hiphop-flow.html">Hip hop</a><a href="drum-library.html" data-files="drum-library.html">Drums</a><a href="rumble.html" data-files="rumble.html">Rumble</a><a href="serum-v2.html" data-files="serum-v2.html serum.html patch-lab.html sampling.html">Sound design</a><a href="field-guides-v1.html" data-files="field-guides-v1.html groove-cheatsheet.html groove-vol2.html low-end.html melody.html chords.html between.html inkey.html keyboard.html arrangement.html buildorder.html the-move.html disco-house-cheatsheet.html">Field guides</a><script data-site-nav>(()=>{const f=decodeURIComponent(location.pathname.split('/').pop()||'index.html');for(const a of document.querySelectorAll('#site-nav a'))if(a.dataset.files.split(' ').includes(f)){a.setAttribute('aria-current','page');break}})()</script></div><!-- site-nav:end -->
+
+<style>
+.top{padding-bottom:12px}
+.top h1{font-size:clamp(32px,4.6vw,50px);text-wrap:balance}
+.top p{margin:10px 0 0;color:var(--mute);max-width:72ch}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Rap flow lab, in Finnish or English</h1>
+<p>The third page of the set, next to the <a href="hiphop-drums.html">drum machine</a> and the <a href="hiphop-chords.html">chords page</a>. Type one bar per line and the lab places your syllables on the beat, shows stress and vowels, flags bars that are too fast or have no room to breathe, and plays the rhythm over a boom bap loop.</p>
+</div></header>
+
+<style>
+.mach{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,26px);box-shadow:0 2px 0 var(--line)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:8px;padding:12px 16px;font-family:VT323,monospace;font-size:22px;line-height:1.15;box-shadow:inset 0 2px 6px #0004;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:center}
+.lcd .big{grid-column:1/-1;font-size:32px}
+.lcd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px 14px;align-items:center}
+.ctl label{font-weight:600;font-size:14px;white-space:nowrap}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;margin-left:8px;min-width:2.4em;text-align:right}
+.rng{display:flex;align-items:center}
+input[type=range]{flex:1;accent-color:var(--red);height:44px}
+select{height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;width:100%}
+.sw{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:44px}
+.sw button{border:0;background:var(--pad);font-weight:800;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--red);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.prog{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--pad);font-weight:600;cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.prog:active{transform:translateY(1px);box-shadow:none}
+.prog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.play{background:var(--red);color:#fff;border-color:#9e1d15;min-width:110px}
+.play[aria-pressed=true]{background:#8f1a12;color:#fff}
+@media(max-width:900px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.ctl{grid-template-columns:auto minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap">
+<div class="mach">
+ <div class="head">
+  <div class="lcd" aria-live="polite">
+   <span class="big" id="lFlow"></span>
+   <span id="lBpm"></span><span id="lLang"></span>
+   <span id="lSps"></span><span id="lRh"></span>
+  </div>
+  <div class="ctl">
+   <label>Language</label><div class="sw"><button id="fi" aria-pressed="true">Suomi</button><button id="en" aria-pressed="false">English</button></div>
+   <label for="bpm">Tempo</label><div class="rng"><input id="bpm" type="range" min="70" max="115" value="90"><output id="bpmO">90</output></div>
+   <label for="flow">Flow</label><div><select id="flow"></select></div>
+   <label for="start">Start</label><div><select id="start"></select></div>
+  </div>
+ </div>
+ <div class="btns">
+  <button class="prog play" id="play" aria-pressed="false">Play</button>
+  <button class="prog" id="vow" aria-pressed="true">Vowel colours</button>
+  <button class="prog" id="drm" aria-pressed="true">Beat</button>
+  <button class="prog" id="sample">Load example</button>
+  <button class="prog" id="midi">Export MIDI</button>
+  <span id="mtoast" aria-live="polite" style="align-self:center;font-size:14px;font-weight:600;color:var(--red)"></span>
+ </div>
+ <style>
+ .bars{display:grid;gap:12px}
+ .bar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .bar input{height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;width:100%}
+ .lw{overflow-x:auto}
+ .lane{position:relative;height:74px;min-width:620px;background:var(--pad);border-radius:8px;box-shadow:inset 0 -3px 0 #0002}
+ .lane .pk{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(135deg,transparent 0 6px,#0001 6px 8px);border-radius:8px 0 0 8px}
+ .lane .bl{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+ .lane .bl.one{width:2px;background:var(--ink)}
+ .lane .dm{position:absolute;top:4px;font-size:12px;font-weight:800;transform:translateX(-50%);line-height:1;color:var(--mute)}
+ .lane .dm.s{color:var(--red)}
+ .lane .ch{position:absolute;top:24px;height:30px;border-radius:5px;background:var(--panel);font-size:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 1px;border:1px solid #0003}
+ .lane .ch.st{font-weight:800;box-shadow:inset 0 3px 0 var(--ink)}
+ .lane .ch.hv{text-decoration:underline;text-underline-offset:2px}
+ .lane .ch.ov{outline:2px dashed var(--red)}
+ .lane .ch.vc{color:#fff;border-color:transparent}
+ .lane .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--red);display:none;z-index:3}
+ .lane .bn{position:absolute;bottom:3px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
+ .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+ .meta b{color:var(--ink);font-weight:600}
+ .meta .w{color:var(--red);font-weight:600}
+ .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:14px}
+ .key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+ </style>
+ <div class="bars" id="bars"></div>
+ <div class="key" id="vkey"></div>
+ <p style="font-size:14px;color:var(--mute);margin:8px 0 0">Bold chip with a top line = stressed syllable. Underlined = heavy syllable (long vowel, diphthong or closing consonant) that wants more time. Dashed red = spills past the bar. K = kick, S = snare. Syllables are split by rule; force a split with a hyphen, like "ka-pu-na".</p>
+</div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,48px);align-items:start}
+.find{display:flex;gap:8px;margin:14px 0}
+.find input{flex:1;height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px}
+.res h3{font-size:16px;margin:14px 0 6px}
+.res .ws{display:flex;flex-wrap:wrap;gap:6px}
+.res .ws span{background:var(--pad);border-radius:6px;padding:4px 8px;font-size:15px}
+.skel{font-size:15px;margin:0}
+.skel b{font-weight:800}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two">
+ <div>
+  <h2>Rhyme finder</h2>
+  <p style="margin:12px 0 0">Finnish rhymes live in the vowels: the finder matches the vowel pattern of the last syllables (assonance), so "kaupungin" finds words that sound like it even when the consonants differ. English rhymes live in the sound, not the spelling, so it looks the word up in rhyme families instead.</p>
+  <p style="margin:12px 0 0;color:var(--mute);font-size:15px">The word bank is small and hand-picked, about 230 Finnish words and 30 English families. Use it to get going, then trust your ear.</p>
+ </div>
+ <div>
+  <div class="find"><input id="rq" placeholder="Type a word" aria-label="Word to rhyme"><button class="prog" id="rgo">Find</button></div>
+  <div class="res" id="rres"></div>
+ </div>
+</div></section>
+
+<style>
+.lang{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:20px}
+.lang h3{margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.lang ul{margin:0;padding-left:18px}
+.lang li{margin-bottom:10px}
+.lang b{font-weight:600}
+.red{border-color:var(--red)!important}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:800;border-bottom:2px solid var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.lang{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Finnish and English need different rules</h2>
+ <p style="margin:12px 0 0;max-width:74ch">English is stress-timed and full of one-syllable words, so it punches on 8th notes and rhymes on sound. Finnish stresses every word on its first syllable, has long words and long vowels, and rhymes best through vowel patterns. The flow called "Stress on the beat" handles both: it puts each word's stressed syllable on an 8th-note position.</p>
+ <div class="lang">
+  <div><h3 class="red">Suomi</h3><ul>
+   <li><b>Stress is always on the first syllable.</b> Start words on the kick, the snare or a strong 8th. A word that starts on an off-16th sounds wrong in Finnish.</li>
+   <li><b>Length matters.</b> tuli, tuuli and tulli are different words. Long vowels, diphthongs and double consonants need a longer slot; don't cram "kaupunkiin" into fast 16ths.</li>
+   <li><b>Words are long, so lean on 16ths.</b> An idea that takes 8 syllables in English can take 14 in Finnish. Puhekieli gives the syllables back (table below).</li>
+   <li><b>Endings rhyme too easily.</b> -ssa, -lla, -sta and -nen rhyme with everything, so they sound lazy. Rhyme the vowel pattern of 2 to 4 syllables instead: "kaupungin / auton nimi".</li>
+   <li><b>Vowel harmony</b> keeps a, o, u apart from ä, ö, y. kadulla vs kädellä is a slant rhyme: use it on purpose.</li>
+   <li><b>Alliteration is native.</b> The Kalevala metre runs on alkusointu. Repeating first sounds ("kylmä kivi, kova kulma") hits as hard as an end rhyme.</li>
+   <li><b>Word order is free.</b> Move the word you want to rhyme to the end of the line; it still sounds natural.</li>
+   <li><b>One-syllable words are rare gold:</b> yö, työ, maa, puu, suu, jää, nyt, mä, sä. Slang and loans add more: stadi, duuni, fiilis, himaan, frendi.</li>
+  </ul></div>
+  <div><h3>English</h3><ul>
+   <li><b>Stress-timed.</b> Stressed syllables land roughly evenly; small words squeeze in between. Put the stressed syllable of each content word on a beat.</li>
+   <li><b>Lots of one-syllable words.</b> 8th-note flows sound natural and leave room for punchlines and rests.</li>
+   <li><b>Rhyme by sound.</b> through, rough and though don't rhyme. Match the stressed vowel and everything after it: "mind state / time wait".</li>
+   <li><b>Multis and internals</b> were the 90s upgrade: rhyme 2 to 4 syllables, and rhyme in the middle of the bar, not only at the end.</li>
+   <li><b>Slant rhymes are fine</b> when the vowel matches: home / alone / phone / road.</li>
+   <li><b>Reductions</b> are the English puhekieli: gonna, wanna, 'cause, 'em, tryna, lemme, 'bout.</li>
+   <li><b>Cut filler.</b> "really", "just", "like" and "yeah" pad bars; a concrete noun does more.</li>
+  </ul></div>
+ </div>
+ <h3 style="margin:28px 0 10px">Puhekieli saves syllables</h3>
+ <div class="scroll"><table><thead><tr><th>Kirjakieli</th><th>Puhekieli</th><th class="n">Syllables saved</th></tr></thead><tbody id="puhe"></tbody></table></div>
+</div></section>
+
+<style>
+.tp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.tp ul{margin:12px 0 0;padding-left:18px}
+.tp li{margin-bottom:10px}
+td.z1{background:color-mix(in srgb,var(--pad) 60%,transparent)}
+td.z2{background:color-mix(in srgb,var(--red) 18%,transparent)}
+td.z3{background:color-mix(in srgb,var(--red) 38%,transparent)}
+td.z4{background:color-mix(in srgb,var(--red) 62%,transparent);color:#fff}
+@media(max-width:820px){.tp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap tp">
+ <div>
+  <h2>Where the words go against the drums</h2>
+  <ul>
+   <li><b>The snare is the landing spot.</b> Beats 2 and 4 are where punch words and end rhymes hit. A rhyme on the 4 (or one 16th after it) closes the bar.</li>
+   <li><b>The kick starts phrases.</b> Starting a line with the kick feels solid; in Finnish it also lines up the stressed first syllable.</li>
+   <li><b>Pickups drive forward.</b> Start on the last 8th of the bar before ("and I…", "ja mä…") so the line falls onto beat 1. Set Start to "Pickup".</li>
+   <li><b>Rest on purpose.</b> Leaving beat 1 empty, or a whole half bar, sounds confident. Biggie-style flows lived around the beat, not on it.</li>
+   <li><b>Switch every 4 to 8 bars.</b> Go from 8ths to 16ths for two bars, then back. Triplet flows belong to later eras; in a 90s beat use them for one bar at most.</li>
+   <li><b>Lay back with Dilla drums.</b> The "Lazy" flow sits a little behind the grid, the same way a pushed snare does.</li>
+  </ul>
+ </div>
+ <div>
+  <h3 style="margin-bottom:8px">Syllables per second at each tempo</h3>
+  <div class="scroll"><table><thead><tr><th>BPM</th><th class="n">8ths</th><th class="n">Triplets</th><th class="n">16ths</th></tr></thead><tbody id="tempo"></tbody></table></div>
+  <p style="font-size:14px;color:var(--mute);margin:10px 0 0">Normal speech runs at roughly 4 to 6 syllables a second. Darker cells are faster than that. 16ths at 95 BPM are already a fast talker, which is why Finnish raps often mix 16th runs with slower 8th bars.</p>
+ </div>
+</div></section>
+
+<style>
+.lenses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.ln{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;align-content:start}
+.ln h3{font-size:22px}
+.ln .tag{font-weight:600;color:var(--red);margin-top:-4px}
+.ln .fx{font-size:14px;color:var(--mute);margin:0}
+.ln ul{margin:0;padding-left:18px}
+.ln li{margin-bottom:6px}
+.ln blockquote{margin:0;background:var(--pad);border-radius:8px;padding:12px 14px;font-weight:600;line-height:1.45}
+.ln blockquote small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:6px}
+.ln .ex{font-size:15px;margin:0}
+.ln .row{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:820px){.lenses{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Learn from Finnish rap: four style lenses</h2>
+ <p style="margin:12px 0 0;max-width:76ch">Copying lines gives you their song; copying a method gives you yours. Each lens sums up what one artist is known for, from interviews and coverage, then turns it into techniques and an exercise. The example lines are originals written for this page. Load them into the lab to see the flow, and pick a lens in the idea generator below.</p>
+ <div class="lenses" id="lenses"></div>
+</div></section>
+
+<style>
+.xr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,48px);align-items:start}
+.xr textarea{width:100%;min-height:260px;font:16px/1.5 Archivo,system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px;resize:vertical}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-bottom:14px}
+.tiles div{background:var(--pad);border-radius:8px;padding:10px 12px}
+.tiles b{display:block;font-size:clamp(22px,2.6vw,28px);font-weight:800;line-height:1.1}
+.tiles span{font-size:13px;color:var(--mute)}
+.xres h3{font-size:16px;margin:14px 0 6px}
+.xres .ws{display:flex;flex-wrap:wrap;gap:6px}
+.xres .ws span{background:var(--pad);border-radius:6px;padding:4px 8px;font-size:15px}
+td.rl{font-weight:800;color:var(--red)}
+@media(max-width:820px){.xr{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap xr">
+ <div>
+  <h2>Verse X-ray</h2>
+  <p style="margin:12px 0 12px">Paste a verse you love, one bar per line, from a lyrics site or your own notebook. The X-ray measures it (syllables per bar, rhyme scheme, vowel chains, alliteration, puhekieli) and gives you back an empty template with the same skeleton, plus words that fit its rhyme sounds. Write your own lines into that skeleton. The text stays in your browser and is not saved.</p>
+  <textarea id="xt" aria-label="Verse to analyse" placeholder="Paste a verse here, one bar per line"></textarea>
+  <div class="btns"><button class="prog play" id="xgo">X-ray it</button><button class="prog" id="xlab">Load first 4 bars into the lab</button></div>
+ </div>
+ <div class="xres" id="xres"><p style="color:var(--mute)">Results appear here. The language switch at the top decides how syllables and rhymes are read.</p></div>
+</div></section>
+
+<style>
+.idea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.card{background:var(--pad);border-radius:12px;padding:18px;box-shadow:inset 0 -3px 0 #0002;display:grid;gap:12px}
+.card div b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.card div span{font-size:clamp(18px,2vw,22px);font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.map{display:grid;gap:6px;margin-top:14px}
+.map div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;background:var(--pad);border-radius:8px;padding:10px 12px;font-size:15px}
+.map div b{white-space:nowrap}
+.tech{margin:12px 0 0;padding-left:18px}
+.tech li{margin-bottom:8px}
+@media(max-width:820px){.idea{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap idea">
+ <div>
+  <h2>Finding something to say</h2>
+  <p style="margin:12px 0 14px">Press the button for a topic, an angle, a detail to include and one rule. It follows the language switch at the top. Write 4 bars from it, play them in the lab, keep the best bar.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="lens" aria-label="Inspiration lens" style="width:auto;flex:1;min-width:14em"><option value="mix">Lens: open, any topic</option><option value="gm">Lens: Gettomasa, straight and personal</option><option value="st">Lens: Stepa, everyday north and hope</option><option value="ez">Lens: Ezkimo, 2000s hardcore confidence</option><option value="tph">Lens: Timo Pieni Huijaus, irony and sincerity</option></select><button class="prog play" id="gen">New idea</button></div>
+  <div class="card" id="card" style="margin-top:14px"></div>
+  <ul class="tech">
+   <li><b>Write the last line first.</b> Find the punchline, then build the 3 bars that set it up.</li>
+   <li><b>Make a word list before lines.</b> Write 20 concrete nouns from your own world (streets, objects, smells, jobs), then rhyme from the list.</li>
+   <li><b>Show, don't tell.</b> "Frost on the bus window at 6 a.m." beats "life is hard".</li>
+   <li><b>Flip a phrase.</b> Take a saying or a word with two meanings and twist it on bar 8 or 16.</li>
+   <li><b>Rhyme the vowel for a whole phrase.</b> Pick one vowel pattern and stay on it for 4 to 8 bars: the 90s multi-rhyme sound.</li>
+   <li><b>Read it to the beat, out loud.</b> If you have to rush, cut syllables, not rhythm.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>A 16-bar verse map</h2>
+  <div class="map">
+   <div><b>Bars 1–4</b><span>Set the scene with one strong image. Simple flow, let the listener in.</span></div>
+   <div><b>Bars 5–8</b><span>Build detail. First punchline on bar 8.</span></div>
+   <div><b>Bars 9–12</b><span>Turn: change the angle or the flow (16ths, a rest, a pickup).</span></div>
+   <div><b>Bars 13–16</b><span>Strongest line on bar 16, leading into the hook.</span></div>
+  </div>
+  <h3 style="margin:22px 0 8px">Rhyme schemes</h3>
+  <div class="map">
+   <div><b>AABB</b><span>Couplets. Old school, clear, easy to follow.</span></div>
+   <div><b>AAAA</b><span>One sound for 4 or more bars. 90s East Coast density.</span></div>
+   <div><b>ABAB</b><span>Alternating. Good for storytelling.</span></div>
+   <div><b>Internal</b><span>Extra rhymes on beat 2 or 3 inside the bar, on top of any scheme.</span></div>
+  </div>
+  <p style="font-size:15px;color:var(--mute);margin:14px 0 0">A typical song: intro, 16-bar verse, 8-bar hook, verse, hook, verse, hook. A hook tool can come next.</p>
+ </div>
+</div></section>
+
+<script>
+{
+/* MIDI + zip export (store-only zip, format-1 MIDI, 96 ticks per quarter) */
+const MX=(()=>{const enc=new TextEncoder(),str=s=>[...enc.encode(s)];
+ const vlq=n=>{n=Math.max(0,Math.round(n));const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};
+ const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255];
+ function track(name,notes,meta){const ev=[{t:0,o:-2,b:[0xFF,0x03,...vlq(str(name).length),...str(name)]}];
+  (meta||[]).forEach(m=>{const s=str(m.text);ev.push({t:Math.max(0,Math.round(m.t)),o:-1,b:[0xFF,0x05,...vlq(s.length),...s]})});
+  notes.forEach(x=>{const t=Math.max(0,Math.round(x.t)),d=Math.max(1,Math.round(x.d)),ch=x.ch||0,v=Math.max(1,Math.min(127,Math.round(x.v)));ev.push({t,o:1,b:[0x90|ch,x.n,v]});ev.push({t:t+d,o:0,b:[0x80|ch,x.n,0]})});
+  ev.sort((a,b)=>a.t-b.t||a.o-b.o);let last=0;const data=[];ev.forEach(e=>{data.push(...vlq(e.t-last),...e.b);last=e.t});data.push(0,0xFF,0x2F,0);
+  return [0x4D,0x54,0x72,0x6B,...u32(data.length),...data]}
+ function file(bpm,tracks){const tp=Math.round(60000000/bpm);const t0=[0,0xFF,0x51,3,tp>>16&255,tp>>8&255,tp&255,0,0xFF,0x58,4,4,2,24,8,0,0xFF,0x2F,0];
+  let out=[0x4D,0x54,0x68,0x64,0,0,0,6,0,1,...u16(tracks.length+1),...u16(96),0x4D,0x54,0x72,0x6B,...u32(t0.length),...t0];tracks.forEach(t=>{out=out.concat(t)});return new Uint8Array(out)}
+ const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+ function zip(files){const l16=n=>[n&255,n>>8&255],l32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];const parts=[];let cen=[],off=0;
+  files.forEach(f=>{const nm=str(f.name),c=crc(f.data),sz=f.data.length;
+   const h=[0x50,0x4b,3,4,...l16(20),0,0,0,0,0,0,...l16(0x21),...l32(c),...l32(sz),...l32(sz),...l16(nm.length),0,0,...nm];parts.push(new Uint8Array(h),f.data);
+   cen=cen.concat([0x50,0x4b,1,2,...l16(20),...l16(20),0,0,0,0,0,0,...l16(0x21),...l32(c),...l32(sz),...l32(sz),...l16(nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...l32(off),...nm]);off+=h.length+sz});
+  const cd=new Uint8Array(cen);parts.push(cd,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...l16(files.length),...l16(files.length),...l32(cd.length),...l32(off),0,0]));return new Blob(parts,{type:'application/zip'})}
+ const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+ const slug=s=>s.toLowerCase().replace(/[^a-z0-9äöå]+/g,'-').replace(/^-|-$/g,'');
+ async function save(name,files,say){const dl=await dlP;if(!dl){const a=document.createElement('a'),u=URL.createObjectURL(zip(files));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('Saved '+name+'. Unzip it and drag the .mid files into Ableton.');return}
+  try{await dl.save({filename:name,data:zip(files)});say('Saved '+name+'. Unzip it and drag the .mid files into Ableton.')}
+  catch(e){say(e&&e.code==='declined'?'Export cancelled.':'Could not save: '+(e&&e.message||'unavailable'))}}
+ return {track,file,save,slug}})();
+
+const $=s=>document.querySelector(s);
+const V='aeiouyäöå',DIPH=new Set(['ai','ei','oi','ui','yi','äi','öi','au','eu','ou','iu','ey','äy','öy','ie','uo','yö']);
+const FIW=new Set('ja on oli et että ku kun mä sä se ne me te ei en oo jos mut tai ni niin sen mun sun ku ko vaa jo'.split(' '));
+const ENW=new Set("a an the and or but to of in on at for with from by as is am are was were be been it its i you he she we they me my your his her our their them us that this so if not do does did has have had will would can could just i'm you're it's don't im".split(' '));
+const VCOL={a:'#d42a1f',ä:'#e0662a',o:'#2b5fc4',ö:'#5b7fd6',u:'#7a4fb8',y:'#9a6ad0',e:'#c58a12',i:'#1f8f84',å:'#2b5fc4'};
+function fiSyl(w){const s=w.toLowerCase(),out=[];let cur='',vc=0;
+ for(let i=0;i<s.length;i++){const c=s[i],isV=V.includes(c);
+  if(cur){if(!isV&&s[i+1]&&V.includes(s[i+1])&&/[aeiouyäöå]/.test(cur)){out.push(cur);cur='';vc=0}
+   else if(isV&&V.includes(cur.slice(-1))){const p=cur.slice(-1)+c;const ok=(p[0]===p[1]||DIPH.has(p))&&vc===1&&!(out.length&&['ie','uo','yö'].includes(p));if(!ok){out.push(cur);cur='';vc=0}}}
+  cur+=c;if(isV)vc++}
+ if(cur)out.push(cur);let k=0;return out.map(x=>{const r=w.slice(k,k+x.length);k+=x.length;return r})}
+const EV='aeiouy';
+function enSyl(w){const s=w.toLowerCase();if(s.replace(/[^aeiouy]/g,'').length<=1||s.length<=3)return [w];
+ const isV=i=>EV.includes(s[i])&&!(s[i]==='y'&&i===0);let g=[];
+ for(let i=0;i<s.length;i++){if(isV(i)){if(g.length&&g[g.length-1][1]===i)g[g.length-1][1]=i+1;else g.push([i,i+1])}}
+ const L=g[g.length-1];
+ if(g.length>1&&s.endsWith('e')&&L[0]===s.length-1&&!/[^aeiou]le$/.test(s))g.pop();
+ if(g.length>1&&/[^td]ed$/.test(s)&&g[g.length-1][0]===s.length-2)g.pop();
+ if(g.length>1&&/[^sxzhg]es$/.test(s)&&g[g.length-1][0]===s.length-2)g.pop();
+ if(g.length<2)return [w];const cuts=[];
+ for(let k=0;k<g.length-1;k++){const e=g[k][1],b=g[k+1][0],cons=s.slice(e,b);let c;
+  if(cons.length===0)c=b;else if(cons.length===1)c=e;else if(cons.startsWith('ck'))c=e+2;else if(/^(th|sh|ch|ph|wh|gh)$/.test(cons.slice(-2)))c=b-2;else c=e+1;cuts.push(c)}
+ const out=[];let p=0;cuts.forEach(c=>{out.push(w.slice(p,c));p=c});out.push(w.slice(p));return out.filter(Boolean)}
+function enStress(word,n){const s=word.toLowerCase();if(n===1)return ENW.has(s)?-1:0;
+ if(/(tion|sion|ic|ity)$/.test(s))return Math.max(0,n-2);
+ if(/^(a|be|de|re|un|in|con|dis|ex|pre|com|for|to)/.test(s)&&n===2)return 1;return 0}
+function nucleus(syl,lang){const s=syl.toLowerCase(),m=s.match(lang==='fi'?/[aeiouyäöå]+/:/[aeiouy]+/);if(!m)return '';let n=m[0];
+ if(lang==='fi'){if(n.length===2&&n[0]===n[1])n=n[0];return n}
+ const MAP={a:'a',ai:'ay',ay:'ay',ei:'ay',ey:'ay',e:'e',ea:'ee',ee:'ee',ie:'ee',i:'i',y:'i',o:'o',oa:'oh',ow:'oh',ou:'ow',oo:'oo',ue:'oo',ui:'oo',u:'u',oi:'oy',oy:'oy',au:'aw',aw:'aw'};
+ let k=MAP[n]||n;if(n.length===1&&/[aeiou][^aeiouy]e$/.test(s))k={a:'ay',e:'ee',i:'eye',o:'oh',u:'oo'}[n];if(/igh/.test(s))k='eye';return k}
+function heavy(syl,lang){if(lang!=='fi')return false;const s=syl.toLowerCase();return /([aeiouyäö])\1/.test(s)||[...DIPH].some(d=>s.includes(d))||/[^aeiouyäö]$/.test(s)}
+function analyse(line,lang){const out=[];let wi=0;
+ line.split(/\s+/).forEach(raw=>{const w=raw.replace(/[^A-Za-zÀ-ÿäöåÄÖÅ'\-·]/g,'');if(!/[A-Za-zÀ-ÿ]/.test(w))return;
+  let parts=/[-·]/.test(w)?w.split(/[-·]/).filter(Boolean):(lang==='fi'?fiSyl(w):enSyl(w.replace(/[-·]/g,'')));
+  const clean=w.replace(/[-·]/g,'').toLowerCase();
+  const ws=lang==='fi'?(FIW.has(clean)?-1:0):enStress(clean,parts.length);
+  parts.forEach((p,i)=>out.push({t:p,w:wi,wi:i,ws:Math.max(ws,0),st:i===ws,nuc:nucleus(p,lang),hv:heavy(p,lang)}));wi++});return out}
+const FLOWS=[['stress','Stress on the beat'],['auto','Auto fit'],['eighths','8ths on the grid'],['sixteenths','16ths, fast'],['bounce','Boom bap bounce'],['lazy','Lazy, behind the beat'],['triplets','Triplets (sparingly)']];
+const STARTS=[[0,'On beat 1'],[-2,'Pickup from bar before'],[2,'On the "and" of 1'],[4,'Rest, start on beat 2']];
+$('#flow').innerHTML=FLOWS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+$('#start').innerHTML=STARTS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+function place(sy,flow,start){const n=sy.length,p=[];
+ if(flow==='stress'){let pos=start,pw=-1;sy.forEach(s=>{if(s.w!==pw){pw=s.w;if(((Math.round(pos)+s.ws)%2+2)%2)pos++}p.push(pos);pos++});return p}
+ if(flow==='bounce'){const sl=[0,2,3,6,8,10,11,14];return sy.map((s,i)=>start+sl[i%8]+16*Math.floor(i/8))}
+ let sp={eighths:2,sixteenths:1,triplets:4/3,lazy:2}[flow],off=flow==='lazy'?.35:0;
+ if(flow==='auto'){const av=16-start-2;sp=n*2<=av?2:n<=av?1:Math.max(av/n,2/3)}
+ return sy.map((s,i)=>start+off+i*sp)}
+const SAMPLE={fi:['Kello neljä, kaupunki vajoo yöhön','naapurin valot syttyy, joku lähtee työhön','biitti kävelee ja basso kantaa painoo','kirjotan sen, mitä en uskalla sanoo'],
+ en:['Four a.m. and the city hums a low tune','I count the empty windows from my cold room','The bassline walking slowly with its own groove','And every line I write about the old school']};
+let lang='fi',flow='stress',start=0,bpm=90,vowC=true,drums=true,lines=SAMPLE.fi.slice(),data=[];
+const X=p=>((p+2)/19*100);
+function sig(sy){const n=sy.map(s=>s.nuc).filter(Boolean);if(!n.length)return '';return lang==='fi'?n.slice(-2).map(x=>x[0]).join('-'):n.slice(-1)[0]}
+function build(){$('#bars').innerHTML=lines.map((l,i)=>`<div class="bar"><input id="b${i}" value="${l.replace(/"/g,'&quot;')}" aria-label="Bar ${i+1} lyrics" placeholder="Bar ${i+1}"><div class="lw"><div class="lane" id="ln${i}"></div></div><div class="meta" id="mt${i}"></div></div>`).join('');
+ lines.forEach((_,i)=>$('#b'+i).addEventListener('input',e=>{lines[i]=e.target.value;compute()}));compute()}
+function compute(){const sd=60/bpm/4,barS=sd*16;data=lines.map(l=>{const sy=analyse(l,lang);return {sy,pos:place(sy,flow,start),sig:sig(sy)}});
+ const groups={};data.forEach((d,i)=>{if(d.sig)(groups[d.sig]=groups[d.sig]||[]).push(i+1)});
+ let tot=0;data.forEach((d,i)=>{const L=$('#ln'+i);let h=`<div class="pk" style="width:${X(0)}%"></div>`;
+  for(let b=0;b<=4;b++)h+=`<div class="bl${b===0||b===4?' one':''}" style="left:${X(b*4)}%"></div>`;
+  for(let b=0;b<4;b++)h+=`<div class="bn" style="left:${X(b*4+.4)}%">${b+1}</div>`;
+  [0,7,10].forEach(k=>h+=`<div class="dm" style="left:${X(k)}%">K</div>`);[4,12].forEach(k=>h+=`<div class="dm s" style="left:${X(k)}%">S</div>`);
+  d.sy.forEach((s,j)=>{const p=d.pos[j],nx=j+1<d.pos.length?d.pos[j+1]:p+1.5,w=Math.min(Math.max(nx-p,.7),2.5);const col=vowC&&s.nuc?VCOL[s.nuc[0]]||VCOL[{e:'e',ee:'i',ay:'e',eye:'a',oh:'o',ow:'a',oo:'u',oy:'o',aw:'o'}[s.nuc]||'e']:'';
+   h+=`<div class="ch${s.st?' st':''}${s.hv?' hv':''}${p>=16?' ov':''}${col?' vc':''}" style="left:calc(${X(p)}% + 1px);width:calc(${w/19*100}% - 2px);${col?'background:'+col:''}" title="${s.t}">${s.t}</div>`});
+  h+=`<div class="ph" id="ph${i}"></div>`;L.innerHTML=h;
+  const n=d.sy.length,sps=n/barS;tot+=n;const end=d.pos.length?d.pos[d.pos.length-1]:0;
+  const gaps=d.pos.map((p,j)=>(j+1<d.pos.length?d.pos[j+1]:16)-p);const breath=n>6&&Math.max(...gaps,0)<2&&end>=13;
+  const rh=d.sig&&groups[d.sig].length>1?groups[d.sig].filter(x=>x!==i+1):[];
+  $('#mt'+i).innerHTML=`<span><b>${n}</b> syllables</span><span><b>${sps.toFixed(1)}</b> per second</span>${d.sig?`<span>End vowels <b>${d.sig}</b>${rh.length?' rhymes with bar '+rh.join(', '):''}</span>`:''}${end>=16?'<span class="w">Spills past the bar: cut words or use a faster flow</span>':''}${sps>7?'<span class="w">Very fast for this tempo</span>':''}${breath?'<span class="w">No room to breathe</span>':''}`});
+ $('#lFlow').textContent=FLOWS.find(f=>f[0]===flow)[1];$('#lBpm').textContent=bpm+' BPM';$('#lLang').textContent=lang==='fi'?'Suomi':'English';
+ $('#lSps').textContent=(tot/4/barS).toFixed(1)+' syl/s';const rg=Object.values(groups).filter(g=>g.length>1);$('#lRh').textContent=rg.length?'Rhymes '+rg.map(g=>g.join('+')).join(' '):'No end rhymes';
+ const vs=lang==='fi'?['a','ä','o','ö','u','y','e','i']:['a','e','i','o','u'];$('#vkey').innerHTML=vowC?vs.map(v=>`<span><i style="background:${VCOL[v]}"></i>${v}</span>`).join('')+(lang==='en'?'<span>English vowels are grouped by sound, roughly</span>':''):''}
+function setLang(l){const wasSample=lines.every((x,i)=>x===SAMPLE[lang][i]);lang=l;$('#fi').setAttribute('aria-pressed',l==='fi');$('#en').setAttribute('aria-pressed',l==='en');if(wasSample)lines=SAMPLE[l].slice();build();card()}
+$('#fi').addEventListener('click',()=>setLang('fi'));$('#en').addEventListener('click',()=>setLang('en'));
+$('#flow').addEventListener('change',e=>{flow=e.target.value;compute()});
+$('#start').addEventListener('change',e=>{start=+e.target.value;compute()});
+$('#bpm').addEventListener('input',e=>{bpm=+e.target.value;$('#bpmO').textContent=bpm;compute()});
+$('#vow').addEventListener('click',e=>{vowC=!vowC;e.currentTarget.setAttribute('aria-pressed',vowC);compute()});
+$('#drm').addEventListener('click',e=>{drums=!drums;e.currentTarget.setAttribute('aria-pressed',drums)});
+$('#sample').addEventListener('click',()=>{lines=SAMPLE[lang].slice();build()});
+
+/* audio */
+let ctx,out,nb;
+function ac(){if(!ctx){ctx=new AudioContext();const c=ctx.createDynamicsCompressor();out=ctx.createGain();out.gain.value=.8;out.connect(c);c.connect(ctx.destination);nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ctx.state==='suspended')ctx.resume()}
+function env(t,v,dec){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+dec);g.connect(out);return g}
+function nz(t,d,type,f,dst){const s=ctx.createBufferSource();s.buffer=nb;const q=ctx.createBiquadFilter();q.type=type;q.frequency.value=f;s.connect(q);q.connect(dst);s.start(t);s.stop(t+d)}
+function kick(t){const g=env(t,1,.35),o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.1);o.connect(g);o.start(t);o.stop(t+.4)}
+function snare(t){nz(t,.2,'highpass',1300,env(t,.6,.18))}
+function hat(t,v){nz(t,.05,'highpass',7500,env(t,v,.04))}
+const VF={a:440,ä:494,o:392,ö:415,u:330,y:587,e:523,i:659,ay:523,ee:659,eye:440,oh:392,ow:440,oo:330,oy:392,aw:392};
+function blip(t,s,len){const f=(VF[s.nuc]||VF[s.nuc?.[0]]||440)*(s.st?1.12:1),g=env(t,s.st?.34:.17,Math.max(.06,Math.min(len,.25))),o=ctx.createOscillator();o.type='triangle';o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+.3)}
+let playing=false,nextT=0,barI=0,timer=null,sch=[];
+const sw=(p,sd)=>Number.isInteger(p)&&((p%2)+2)%2===1?.12*sd:0;
+function schedBar(b,T){const sd=60/bpm/4;
+ if(drums){[0,7,10].forEach(k=>kick(T+k*sd+sw(k,sd)));[4,12].forEach(k=>snare(T+k*sd));for(let k=0;k<16;k+=2)hat(T+k*sd,k%4?.12:.22)}
+ const add=(d,base)=>d.sy.forEach((s,j)=>{const p=d.pos[j],nx=j+1<d.pos.length?d.pos[j+1]:p+1.5;blip(base+p*sd+sw(p,sd),s,(nx-p)*sd*.9)});
+ const d=data[b];if(d){const keep={sy:[],pos:[]};d.sy.forEach((s,j)=>{if(d.pos[j]>=0){keep.sy.push(s);keep.pos.push(d.pos[j])}});add(keep,T)}
+ const n=data[(b+1)%4];if(n){const pk={sy:[],pos:[]};n.sy.forEach((s,j)=>{if(n.pos[j]<0){pk.sy.push(s);pk.pos.push(n.pos[j])}});add(pk,T+16*sd)}
+ sch.push({b,t:T,d:16*sd})}
+function tick(){while(nextT<ctx.currentTime+.3){schedBar(barI,nextT);nextT+=16*60/bpm/4;barI=(barI+1)%4}}
+function frame(){if(!playing)return;const now=ctx.currentTime;let c=null;while(sch.length&&sch[0].t<=now){c=sch[0];if(sch.length>1&&sch[1].t<=now)sch.shift();else break}
+ for(let i=0;i<4;i++){const ph=$('#ph'+i);if(!ph)continue;if(c&&c.b===i){ph.style.display='block';ph.style.left=X(Math.min(16,(now-c.t)/c.d*16))+'%'}else ph.style.display='none'}
+ requestAnimationFrame(frame)}
+function toggle(){ac();playing=!playing;const p=$('#play');p.setAttribute('aria-pressed',playing);p.textContent=playing?'Stop':'Play';
+ if(playing){sch=[];barI=0;nextT=ctx.currentTime+.08;timer=setInterval(tick,40);tick();requestAnimationFrame(frame)}
+ else{clearInterval(timer);for(let i=0;i<4;i++){const ph=$('#ph'+i);if(ph)ph.style.display='none'}}}
+$('#play').addEventListener('click',toggle);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
+
+/* rhyme finder */
+const FIBANK='kaupunki kaupungin katu kadulla talo koti kotiin kotona himaan kämppä stadi mesta yö yöhön päivä aamu ilta kesä talvi lumi sade tuuli meri ranta satama metro bussi juna asema silta tie valo varjo pimeä kirkas raha massi duuni työ työhön palkka velka unelma uni sydän mieli pää käsi jalka silmä suu ääni sana laulu biitti rytmi riimi tarina elämä aika hetki vuosi kello huomenna eilen tänään aina ystävä frendi veli sisko äiti isä faija mutsi perhe poika tyttö skidi jätkä kundi porukka jengi kylä maa taivas tähti kuu aurinko pilvi savu tuli vesi jää kivi betoni asfaltti graffiti seinä ikkuna ovi avain lukko auto kaista moottori vauhti matka kartta suunta muisto haave toive pelko viha rakkaus ilo suru kipu voima usko toivo totuus valhe kunnia häpeä onni tuuri peli voitto häviö kruunu kulta hopea timantti ketju kenkä takki huppari lippis kynä paperi vihko mikki studio levy vinyyli kasetti radio kaiutin basso rumpu piano fiilis tunne hiljaisuus melu huuto kuiskaus sireeni naapuri kioski kauppa baari puisto penkki lähiö kerrostalo parveke hissi rappu piha keskusta lentää juosta kävellä pudota nousta palaa polttaa loistaa pimenee kasvaa oppia unohtaa muistaa jaksaa kestää pysyä lähteä tulla mennä tehdä nähdä kuulla puhua laulaa räpätä kirjottaa rakentaa rikkoa voittaa hävitä odottaa etsiä löytää kaivata tanssia nukkua herätä valvoa yksin yhdessä taas vielä vaikka jotenkin ilman kanssa hiljaa kovaa nopee hidas kylmä kuuma vanha uusi nuori villi vapaa rikki ehjä tyhjä täynnä sammuu syttyy painoo sanoo vajoo kantaa liekki kipinä aalto myrsky salama ukkonen kevät syksy pakkanen huurre'.split(' ');
+const fiInfo=w=>{const s=fiSyl(w);return {w,s,n:s.map(x=>nucleus(x,'fi'))}};
+const FIDATA=FIBANK.map(fiInfo);
+const FAM=[['ay',['ay','ey','eigh'],'day way play stay say pray gray okay display delay away today'],['ight',['ight','ite'],'night light fight right sight bright write tight flight ignite tonight invite'],['oh',['ow','oe','o'],'go flow slow know show though below ago solo radio'],['own',['own'],'town down crown brown drown gown renown sundown'],['ain',['ain','ane','ein'],'rain pain chain brain train lane vein plane insane remain champagne'],['ame',['ame','aim'],'name game fame flame same frame shame claim aim blame'],['eet',['eet','eat','ete'],'street beat heat feet seat complete repeat concrete defeat elite'],['eam',['eam','eem','eme'],'dream team stream beam seem scheme extreme supreme redeem cream'],['ind',['ind','ined','igned'],'mind find kind blind grind behind rewind designed signed unwind'],['ime',['ime','yme','imb'],'time rhyme climb crime prime dime sublime chime overtime'],['ack',['ack','ac'],'back track black stack crack attack soundtrack lack pack'],['ock',['ock'],'block clock rock shock lock knock sock'],['op',['op'],'top stop drop pop shop nonstop crop hip-hop rooftop'],['old',['old','olled'],'gold cold told hold bold sold old controlled unfold'],['ole',['oul','ole','oal','oll'],'soul control whole goal role roll hole patrol'],['ear',['ear','ere','eer'],'fear here clear year near career appear atmosphere engineer'],['art',['art','eart'],'heart start part art smart chart apart'],['ark',['ark'],'dark mark park spark shark remark'],['ess',['ess'],'less stress mess success progress address confess chess impress'],['ive',['ive'],'five drive alive survive arrive thrive dive'],['ife',['ife'],'life knife wife strife nightlife afterlife'],['un',['un'],'run sun one done fun none son begun someone everyone'],['ove',['ove'],'love above glove dove shove'],['ound',['ound','owned'],'sound ground around found underground profound bound background renowned'],['eal',['eal','eel'],'real feel deal steel wheel reveal appeal conceal meal'],['ace',['ace','ase'],'place space face race grace base case chase embrace replace'],['ow',['ow'],'now how vow allow somehow wow'],['ead',['ead','ed','aid'],'head said dead red bread instead ahead thread spread'],['ide',['ide','ied'],'side ride pride tide wide inside worldwide divide decide guide'],['ool',['ool','ule'],'school cool rule fool pool tool'],['oom',['oom','omb'],'room boom zoom gloom doom bloom tomb'],['ation',['ation'],'nation station vacation generation frustration motivation conversation celebration'],['ection',['ection'],'connection direction reflection protection selection perfection collection'],['ever',['ever'],'never ever forever clever whatever endeavour'],['ay-ee (slant)',['ady','aby','azy','aybe'],'lady maybe baby crazy lazy hazy eighty']].map(([k,e,w])=>({k,e,w:w.split(' ')}));
+function find(){const q=$('#rq').value.trim().toLowerCase().replace(/[^a-zäöå'\- ]/g,'');const R=$('#rres');if(!q){R.innerHTML='';return}
+ if(lang==='fi'){const me=fiInfo(q.replace(/\s+/g,''));const nn=me.n,ex=(a,b,k)=>a.length>=k&&b.length>=k&&a.slice(-k).join()===b.slice(-k).join(),nr=(a,b,k)=>a.length>=k&&b.length>=k&&a.slice(-k).map(x=>x[0]).join()===b.slice(-k).map(x=>x[0]).join();
+  const pool=FIDATA.filter(d=>d.w!==q);const s3=pool.filter(d=>ex(d.n,nn,3)),s2=pool.filter(d=>!s3.includes(d)&&ex(d.n,nn,2)),n2=pool.filter(d=>!s3.includes(d)&&!s2.includes(d)&&nr(d.n,nn,2));
+  const grp=(t,a)=>a.length?`<h3>${t}</h3><div class="ws">${a.slice(0,40).map(d=>`<span>${d.s.join('-')}</span>`).join('')}</div>`:'';
+  R.innerHTML=`<p class="skel">${me.s.join('-')} → vowels <b>${nn.join(' · ')}</b></p>`+grp('Strong: last 3 vowels match',s3)+grp('Good: last 2 vowels match',s2)+grp('Near: same main vowels, different length or diphthong',n2)+((s3.length+s2.length+n2.length)?'':'<p>No match in the bank. Try the vowel pattern above with your own words.</p>')}
+ else{const w=q.split(/\s+/).pop();let f=FAM.find(x=>x.w.includes(w));if(!f){let best=null,bl=0;FAM.forEach(x=>x.e.forEach(e=>{if(w.endsWith(e)&&e.length>bl){best=x;bl=e.length}}));f=best}
+  const sy=enSyl(w);R.innerHTML=`<p class="skel">${sy.join('-')} → stressed vowel sound, roughly <b>${sy.map(s=>nucleus(s,'en')).join(' · ')}</b></p>`+(f?`<h3>Rhyme family "${f.k}"</h3><div class="ws">${f.w.filter(x=>x!==w).map(x=>`<span>${x}</span>`).join('')}</div><p style="font-size:14px;color:var(--mute)">Found by spelling, so say them out loud. For multis, rhyme the word before too: "cold room / old school".</p>`:'<p>No family in the built-in bank. Say the word out loud and match its stressed vowel plus everything after it.</p>')}}
+$('#rgo').addEventListener('click',find);$('#rq').addEventListener('keydown',e=>{if(e.key==='Enter')find()});
+
+/* tables */
+const PUHE=[['minä','mä'],['sinä','sä'],['olen','oon'],['mutta','mut'],['että','et'],['kun','ku'],['minun','mun'],['sinun','sun'],['tämä','tää'],['en tiedä','en tiä'],['mennään','mennää'],['kirjoitan','kirjotan'],['sanoa','sanoo'],['nopea','nopee'],['meidän','meiän']];
+const cnt=s=>s.split(' ').reduce((a,w)=>a+fiSyl(w).length,0);
+$('#puhe').innerHTML=PUHE.map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td><td class="n">${cnt(a)-cnt(b)||'0 (shorter vowels)'}</td></tr>`).join('')+'<tr><td>English: going to, want to, because, trying to</td><td><b>gonna, wanna, \'cause, tryna</b></td><td class="n">1 each</td></tr>';
+const z=v=>v<4?'z1':v<=6?'z2':v<=8?'z3':'z4';
+$('#tempo').innerHTML=[80,85,90,95,100,105,110].map(b=>{const q=b/60;return `<tr><td>${b}</td>${[q*2,q*3,q*4].map(v=>`<td class="n ${z(v)}">${v.toFixed(1)}</td>`).join('')}</tr>`}).join('');
+
+/* idea generator */
+const ID={en:{t:['the last night in an old apartment','the city at 4 a.m.','money you owed a friend','the first beat you ever made','a bus line you know by heart','a winter that would not end','your grandfather\'s hands','a friendship that drifted apart','a job you hated','the corner shop','a promise to your kid','a summer on a rooftop','a lost phone with all the photos','starting over'],
+ a:['as a letter','from the point of view of an object in the room','as a 24-hour timeline','as advice to your 16-year-old self','as a brag that turns honest at the end','as a list of things you would keep','as an argument with yourself','as a news report','in the second person ("you")'],
+ d:['a sound','a smell','a number','a colour','a street or place you know','the weather','an everyday object','something written on a wall'],
+ r:['every bar ends on the snare','one vowel sound for 8 bars','no words over 3 syllables','start 4 bars with the same word','one bar with no rhyme, for contrast','a rest on beat 1 of every 4th bar','a 16th-note run in bars 7 and 8']},
+ fi:{t:['viimeinen yö vanhassa kämpässä','kaupunki kello neljä aamulla','velka kaverille','ensimmäinen biitti jonka teit','bussilinja jonka osaat ulkoa','talvi joka ei loppunut','isoisän kädet','ystävyys joka hiipui','duuni jota vihasit','kulmakioski','lupaus lapselle','kesä katolla','kadonnut puhelin ja kaikki kuvat','alusta aloittaminen'],
+ a:['kirjeenä','huoneen esineen näkökulmasta','vuorokauden aikajanana','neuvoina 16-vuotiaalle itsellesi','kehuskeluna, joka muuttuu lopussa rehelliseksi','listana asioista, jotka pitäisit','riitana itsesi kanssa','uutislähetyksenä','sinä-muodossa'],
+ d:['ääni','haju','numero','väri','tuttu katu tai paikka','sää','arkinen esine','teksti seinällä'],
+ r:['jokainen tahti päättyy virvelille','sama vokaali 8 tahtia','alkusointu joka tahdissa','puhekieltä koko säkeistö','aloita 4 tahtia samalla sanalla','yksi tahti ilman riimiä, kontrastiksi','16-osien sarja tahdeissa 7–8']}};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const LENS=[
+{id:'gm',name:'Gettomasa',tag:'Straight and personal',fx:'Aleksi Lehikoinen, from Jyväskylä. Known for a blunt, cocky style and for opening up his own life: one track spends nine minutes on his father\'s drinking. Openly critical of pop rap written at song camps.',
+ b:['Say it straight: one bar with no metaphor at all, just the fact.','Swagger on top, the wound underneath, in the same verse.','Only write what is yours: your street, your family, your money.'],
+ ex:['Mä en tuu biisileiriltä, mä tuun meidän kotikadulta,','ja kaikki minkä kerron, sen oot voinut ite kuulla.'],
+ w:'Write 4 bars about your hometown using only real place names and plain facts. Bar 4 is a boast.',
+ dev:{fi:['sano se suoraan: yksi tahti ilman metaforaa','kehuskelu ja haava samassa säkeistössä','vain omia asioita: oma katu, oma perhe, oma raha'],en:['say it straight: one bar with no metaphor','swagger and the wound in the same verse','only your own things: your street, your family, your money']},
+ t:{fi:['asia, josta teidän perheessä ei puhuttu','kotikaupunki ennen kuin lähdit','ensimmäinen keikka ja jännitys','kenelle todistat vielä jotain','mitä raha muutti ja mitä ei'],en:['the thing your family never talked about','your hometown before you left','your first gig and the nerves','who you are still trying to prove wrong','what money changed and what it didn\'t']}},
+{id:'st',name:'Stepa',tag:'Everyday north, hope through pain',fx:'Joni Stenberg, from Sodankylä in Lapland. Raps about anything from sauna and Lapland to substitute teaching, whales and sharks. Got called a "positive rapper", though he says much of it came from pain, including losing his friend, the rapper Edorf.',
+ b:['Small subject, big feeling: write about the sauna, mean the grief.','Let the last bar carry hope, even in a sad verse.','Odd topics played straight (whales, a school day) to say something true.'],
+ ex:['Kaamos laskee kylän päälle niinku vanha villahuopa,','mut saunan lauteilla on lämmin ja siellä riittää toivoa.'],
+ w:'Write 8 bars about an everyday place (sauna, bus stop, school corridor). Bars 1–6 stay concrete; bars 7–8 reveal what it means to you.',
+ dev:{fi:['pieni aihe, iso tunne','toivo viimeiseen tahtiin','outo aihe tosissaan, ei vitsinä'],en:['small subject, big feeling','hope in the last bar','an odd topic played straight, not as a joke']},
+ t:{fi:['pieni paikkakunta talvella','ystävä, jota ei enää ole','työ lasten tai nuorten kanssa','sauna ja mitä siellä sanotaan','eläin, joka selittää elämää'],en:['a small town in winter','a friend who is gone','working with kids or teens','the sauna and what gets said there','an animal that explains life']}},
+{id:'ez',name:'Ezkimo',tag:'2000s hardcore confidence',fx:'Mikko Mutenia (1980–2015), from Vantaa. One of the names of the early-2000s Finnish rap wave, labelled hardcore hip hop, part of the Royal Family crew, later recording as Agentti SUMO.',
+ b:['Punchlines on bars 4 and 8, built like battle lines.','Crew-track thinking: an 8-bar part with a clear character.','An alter ego that says what you won\'t.'],
+ ex:['Mä tuun kulman takaa niinku pakkanen tammikuussa,','sä puhut kovaa netissä, mut täällä sulla on jäätä suussa.'],
+ w:'Write 4 bars as an alter ego with a new name. Bar 4 is a punchline that lands on the snare.',
+ dev:{fi:['punchline tahdeille 4 ja 8','crew-osuus: 8 tahtia, selvä hahmo','alter ego sanoo sen, mitä sä et uskalla'],en:['punchlines on bars 4 and 8','a crew part: 8 bars, one clear character','an alter ego says what you won\'t']},
+ t:{fi:['porukka, jonka kanssa aloitit','ensimmäinen battle','paluu vuosien jälkeen','miksi sä olet yhä täällä','nimi, jonka annoit itsellesi'],en:['the crew you started with','your first battle','coming back after years away','why you are still here','the name you gave yourself']}},
+{id:'tph',name:'Timo Pieni Huijaus',tag:'Irony and sincerity in one line',fx:'Timo Snellman, Rähinä Records. A mixtape with Elastinen, an album with Pyhimys, and solo albums Emävale and Kaikki loppuu; also a fashion designer. Listeners describe songs that swing between touching, irritating and funny.',
+ b:['Title as a joke, song as the truth.','Switch tone mid-verse: joke first, then the confession.','Clothes and style as images that say who you were.'],
+ ex:['Mun takki on kalliimpi ku mun vuokra, ja silti mä palelen,','naurattaa vaan sitä, joka ei tiedä mitä mä salailen.'],
+ w:'Pick an ironic title. Write 4 bars that play the joke, then 4 that drop it and tell the truth.',
+ dev:{fi:['otsikko vitsinä, biisi totena','sävynvaihto kesken säkeistön: vitsi, sitten tunnustus','vaatteet ja tyyli kuvina'],en:['the title is a joke, the song is true','switch tone mid-verse: joke, then confession','clothes and style as images']},
+ t:{fi:['valhe, jonka kerroit itsellesi','kaikki loppuu: lista asioista, jotka päättyi','vaatteet, jotka kertoo kuka olit','kaveri, joka on aina vähän liian kova','kehu, joka oikeasti on anteeksipyyntö'],en:['a lie you told yourself','everything ends: a list of things that did','clothes that tell who you were','the friend who is always a bit too much','a boast that is really an apology']}}];
+$('#lenses').innerHTML=LENS.map(l=>`<div class="ln"><h3>${l.name}</h3><div class="tag">${l.tag}</div><p class="fx">${l.fx}</p><ul>${l.b.map(x=>`<li>${x}</li>`).join('')}</ul><blockquote>${l.ex.join('<br>')}<small>Original example lines in this style, not lyrics by the artist.</small></blockquote><p class="ex"><b>Exercise:</b> ${l.w}</p><div class="row"><button class="prog" data-lab="${l.id}">Load lines into the lab</button><button class="prog" data-lens="${l.id}">Ideas with this lens</button></div></div>`).join('');
+$('#lenses').addEventListener('click',e=>{const a=e.target.closest('[data-lab]'),b=e.target.closest('[data-lens]');
+ if(a){const l=LENS.find(x=>x.id===a.dataset.lab);if(lang!=='fi'){lang='fi';$('#fi').setAttribute('aria-pressed',true);$('#en').setAttribute('aria-pressed',false)}lines=[l.ex[0],l.ex[1],'',''];build();window.scrollTo({top:$('.mach').offsetTop-10,behavior:'smooth'})}
+ if(b){$('#lens').value=b.dataset.lens;card();$('#card').scrollIntoView({behavior:'smooth',block:'center'})}});
+function card(){const d=ID[lang],lv=$('#lens').value,L=LENS.find(x=>x.id===lv),lab=lang==='fi'?['Aihe','Kulma','Mukaan','Sääntö','Keino']:['Topic','Angle','Include','Rule','Device'];
+ const v=[rnd(L?L.t[lang]:d.t),rnd(d.a),rnd(d.d),rnd(d.r)];if(L)v.push(rnd(L.dev[lang]));
+ $('#card').innerHTML=v.map((x,i)=>`<div><b>${lab[i]}</b><span>${x}</span></div>`).join('')}
+$('#gen').addEventListener('click',card);$('#lens').addEventListener('change',card);
+
+/* verse x-ray */
+const PK=new Set('mä sä oon mun sun ku et mut tää toi nii ni vaa en tiä mennää jengi meiän teiän ite'.split(' '));
+function xray(){const ls=$('#xt').value.split(/\n/).map(s=>s.trim()).filter(Boolean),R=$('#xres');if(!ls.length){R.innerHTML='<p>Paste a verse first.</p>';return}
+ const rows=ls.map(l=>{const sy=analyse(l,lang);return {sy,n:sy.length,s:sig(sy),nu:sy.map(x=>x.nuc).filter(Boolean),ws:l.toLowerCase().replace(/[^a-zäöå' ]/g,'').split(/\s+/).filter(Boolean)}});
+ const let_={};let nx=0;rows.forEach(r=>{if(!r.s){r.L='–';return}if(!(r.s in let_))let_[r.s]=String.fromCharCode(65+(nx++%26));r.L=let_[r.s]});
+ let multi=0;rows.forEach((r,i)=>{const p=rows[i-1];if(p&&p.L===r.L&&r.L!=='–'&&r.nu.length>=3&&p.nu.length>=3&&r.nu.slice(-3).map(x=>x[0]).join()===p.nu.slice(-3).map(x=>x[0]).join()){r.m=1;multi++}});
+ rows.forEach(r=>{const c={};r.ws.forEach(w=>{if(w.length>2){const f=w[0];c[f]=(c[f]||0)+1}});const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];r.al=best&&best[1]>=3?best[0]:''});
+ const vc={};rows.forEach(r=>r.nu.forEach(n=>{const k=lang==='fi'?n[0]:n;vc[k]=(vc[k]||0)+1}));const dom=Object.entries(vc).sort((a,b)=>b[1]-a[1])[0];
+ const tot=rows.reduce((a,r)=>a+r.n,0),avg=tot/rows.length,words=rows.flatMap(r=>r.ws),pk=words.filter(w=>PK.has(w)).length;
+ const sps=avg/(16*60/bpm/4),scheme=rows.map(r=>r.L).join('');
+ const rep={};words.forEach(w=>{if(w.length>3&&!FIW.has(w)&&!ENW.has(w))rep[w]=(rep[w]||0)+1});const reps=Object.entries(rep).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ let h=`<div class="tiles"><div><b>${rows.length}</b><span>bars</span></div><div><b>${avg.toFixed(1)}</b><span>syllables per bar</span></div><div><b>${sps.toFixed(1)}</b><span>syl/s at ${bpm} BPM</span></div><div><b>${dom?dom[0]:'–'}</b><span>main vowel sound</span></div><div><b>${multi}</b><span>multi-syllable rhyme pairs</span></div>${lang==='fi'?`<div><b>${Math.round(pk/Math.max(1,words.length)*100)}%</b><span>puhekieli words</span></div>`:''}</div>`;
+ h+=`<p style="margin:0 0 8px"><b>Rhyme scheme:</b> ${scheme.replace(/(.{4})/g,'$1 ')}</p>`;
+ if(reps.length)h+=`<p style="margin:0 0 8px"><b>Repeated words</b> (anchors and hooks): ${reps.map(([w,c])=>w+' ×'+c).join(', ')}</p>`;
+ h+=`<h3>Your empty template</h3><div class="scroll"><table><thead><tr><th>Bar</th><th class="n">Syllables</th><th>End vowels</th><th>Rhyme</th><th>Also</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="n">${r.n}</td><td>${r.s||'–'}</td><td class="rl">${r.L}</td><td>${[r.m?'multi':'',r.al?'alliteration on '+r.al.toUpperCase():''].filter(Boolean).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
+ h+='<h3>Words that fit the rhyme sounds</h3>';
+ Object.entries(let_).slice(0,6).forEach(([s,L])=>{let ws=[];
+  if(lang==='fi'){const pat=s.split('-');ws=FIDATA.filter(d=>d.n.length>=pat.length&&d.n.slice(-pat.length).map(x=>x[0]).join('-')===s).map(d=>d.w)}
+  else{const f=FAM.find(x=>x.w.some(w=>nucleus(w,'en')===s))||null;ws=f?f.w:[]}
+  if(ws.length)h+=`<p style="margin:6px 0 4px"><b class="rl" style="color:var(--red)">${L}</b> · ${s}</p><div class="ws">${ws.slice(0,12).map(w=>`<span>${w}</span>`).join('')}</div>`});
+ h+='<p style="font-size:14px;color:var(--mute);margin-top:12px">Write new lines that hit the same syllable counts and end vowels. Same skeleton, your own words. That is how you learn a style without borrowing its lines.</p>';
+ R.innerHTML=h}
+$('#xgo').addEventListener('click',xray);
+$('#xlab').addEventListener('click',()=>{const ls=$('#xt').value.split(/\n/).map(s=>s.trim()).filter(Boolean);if(!ls.length)return;lines=[0,1,2,3].map(i=>ls[i]||'');build();window.scrollTo({top:$('.mach').offsetTop-10,behavior:'smooth'})});
+const say=t=>{$('#mtoast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#mtoast').textContent='',5000)};
+function exportMidi(){const tk=24,pk=data.some(d=>d.pos.some(p=>p<0))?16:0,sy=[],meta=[],dr=[];
+ data.forEach((d,b)=>d.sy.forEach((s,j)=>{const p=d.pos[j],nx=j+1<d.pos.length?d.pos[j+1]:p+1.5,t=(pk+b*16+p)*tk+(Number.isInteger(p)&&((p%2)+2)%2?.12*tk:0);
+  sy.push({t,d:Math.max(.5,nx-p)*tk*.9,n:s.st?62:60,v:s.st?112:72});meta.push({t,text:s.t})}));
+ for(let b=0;b<4;b++){const T=(pk+b*16)*tk;[0,7,10].forEach(k=>dr.push({t:T+k*tk,d:tk,n:36,v:110}));[4,12].forEach(k=>dr.push({t:T+k*tk,d:tk,n:38,v:105}));for(let k=0;k<16;k+=2)dr.push({t:T+k*tk,d:tk/2,n:42,v:k%4?60:90})}
+ const base='flow-'+lang+'-'+MX.slug(FLOWS.find(x=>x[0]===flow)[1])+'-'+bpm+'bpm';
+ MX.save(base+'-midi.zip',[{name:base+'-syllables.mid',data:MX.file(bpm,[MX.track('syllables',sy,meta)])},{name:base+'-drums.mid',data:MX.file(bpm,[MX.track('drums',dr)])}],t=>say(t+(pk?' The file starts with one empty bar for the pickup.':'')))}
+$('#midi').addEventListener('click',exportMidi);
+build();card();
+}
+</script>
+</body>
+</html>
