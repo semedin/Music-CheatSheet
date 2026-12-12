@@ -15,6 +15,10 @@ const paths={
  pen:'m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4',
  Chords:'M4 4h16q1 0 1 1v14H3V5q0-1 1-1M9 4v15m6-15v15M8 4v8h2V4m4 0v8h2V4',
  Bass:'M2 12q5-17 10 0t10 0M2 18q5-17 10 0t10 0',
+ Kick:'M12 3a9 9 0 1 0 .01 0M12 8a4 4 0 1 0 .01 0M12 16v5',
+ Riser:'M3 19Q15 19 20 4M13 5l7-1 1 7',
+ Downlifter:'M3 4Q8 19 20 19M15 14l5 5-6 3',
+ 'Ear candy':'M9 5Q9 12 2 13Q9 14 9 21Q10 14 16 13Q10 12 9 5M18 2v7M15 5h6M19 17v4M17 19h4',
  Drums:'M3 10v9q9 5 18 0v-9q-9-5-18 0 9 5 18 0M6 11l8-9M13 11l8-8M3 11l5 9 4-7 4 7 5-9',
  lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 15v2',
  open:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0M12 15v2',
@@ -33,7 +37,7 @@ function icon(k){
 }
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 const glyph=k=>'<i>'+icon(k)+'</i>';
-const colors=['#b497ff','#62dfd0','#ffb76a','#fc87af','#8bb7ff'];
+const colors=['#b497ff','#62dfd0','#ffb76a','#fc87af','#8bb7ff','#ff855f','#c4e77e','#63beef','#f3d982'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const clone=structuredClone;
 let toastTimer;
@@ -49,7 +53,7 @@ function store(key,obj){
   try{localStorage.setItem('forma2.'+key,JSON.stringify(obj));return true;}
   catch{notify('Local storage unavailable. Export to keep this idea.');return false;}
 }
-let state=read('session',initial()), library=read('library',[]), score=compose(state);
+let state=expandTracks(read('session',initial())), library=read('library',[]).map(entry=>expandTracks(entry)), score=compose(state);
 let song=arrange(state,score), events=[], lastSection=-1, lastPage=-1;
 const past=[],future=[];
 let auditioning=false;
@@ -128,7 +132,7 @@ function schedule(){
       for(const {n,i} of events[next%events.length]){
         if(state.tracks[i].mute)continue;
         const at=Math.max(now,t+(n.t-n.step/4)*unit);
-        if(i===3&&n.n===36)graph.duck(at,state.pump??80);
+        if(i===KICK)graph.duck(at,state.pump??80);
         graph.hit(i,n,at,n.d*unit,state.tracks[i].patch,state.drive??60);
       }
     }
@@ -220,11 +224,13 @@ function reroll(i){
   const t=state.tracks[i];
   if(t.lock||i===4&&state.vocal)return;
   // Avoid rerolls with an identical rhythm and pitch sequence.
-  const signature=()=>compose(state).tracks[i].notes.map(n=>n.step+':'+n.n).join(',');
+  const signature=()=>compose(state).tracks[i].notes.map(n=>n.step+':'+n.n+':'+n.len).join(',');
   const previous=signature();
   t.edits={};t.taps=null;
   t.seed+=1+random(29);
-  if(i===0&&!state.tracks.filter((_,j)=>j!==0&&j!==3).some(t=>t.lock || Object.keys(t.edits).length)){
+  if(i===KICK)t.fill=((t.fill??0)+1+random(3))%4;
+  if(i>=RISE)t.patch=(t.patch+1+random(patches[i].length-1))%patches[i].length;
+  if(i===0&&!state.tracks.filter((_,j)=>j!==0&&j!==3&&j<KICK).some(t=>t.lock || Object.keys(t.edits).length)){
     const bank=t.dark?(state.style===3?[[0,0,5,5],[0,0,3,5],[0,0,0,6]]:[[0,0,0,0],[0,0,0,0],[0,0,0,5],[0,0,0,0]]):progressions;
     const choices=bank.filter(p=>String(p)!==String(state.degrees));
     state.degrees=[...choices[random(choices.length)]];
@@ -237,7 +243,7 @@ function generate(){
     const a=['Opal','Midnight','Electric','Velvet','Distant','Amber','Lunar','Slow','Violet','Glass','Ocean','After','Neon','Hidden','Silver','Solar'];
     const b=['Echo','Drift','Pulse','Mirage','Circuit','Transit','Bloom','Signal','Drive','Light','Current','Tide','Motion','Hours','Rain','Heat'];
     state.name=a[random(a.length)]+' '+b[random(b.length)];
-    for(const i of [1,2,3,4,0])reroll(i);
+    for(const i of [1,2,3,4,KICK,RISE,FALL,CANDY,0])reroll(i);
     if(state.form?.length)state.take=random(100000);
   });
 }
@@ -251,14 +257,14 @@ $('style').onchange=e=>change(()=>{
     state.degrees=state.style===3?[0,0,5,5]:[0,0,0,0];
   }
   state.tracks.forEach((t,i)=>{
-    if(!t.lock){t.patch=g.sounds[i];t.dark=dark;delete t.style}
+    if(!t.lock){t.patch=g.sounds[i===KICK?3:i]??t.patch;t.dark=dark;delete t.style}
   });
 });
 $('key').onchange=e=>change(()=>{
   const key=+e.target.value%12,major=+e.target.value>=12;
   const old=OT.SCALES[state.major?'major':'minor'].st;
   const scale=OT.SCALES[major?'major':'minor'].st;
-  for(const track of state.tracks.filter((_,i)=>i!==3)) for(const group of Object.values(track.edits)){
+  for(const track of state.tracks.filter((_,i)=>i!==3&&i!==KICK)) for(const group of Object.values(track.edits)){
     for(const note of group){
       const deg=old.indexOf(OT.mod(note.n-state.key,12));
       note.n+=key-state.key+(deg<0?0:scale[deg]-old[deg]);
@@ -306,7 +312,8 @@ function sequence(){
   const bank=harmony(state);
   $('sequence').innerHTML='<div class="row ruler"><small id="range">Bars 1–4</small><div class="bars">'+state.degrees.map((d,b)=>
     '<label><small>'+(b+1)+'</small>'+bank[d].name+glyph('down')+'<select aria-label="Chord '+(b+1)+'" id="ch'+b+'">'+options(bank.map(c=>c.name),d)+'</select></label>'
-  ).join('')+'</div></div>'+parts.map((part,i)=>{
+  ).join('')+'</div></div>'+[0,1,2,KICK,3,4,RISE,FALL,CANDY].map(i=>{
+    const part=parts[i];
     const t=state.tracks[i];
     return '<div class="row '+(t.mute?'muted':'')+'" style="--color:'+colors[i]+'">'+
       '<div class="track"><button id="mute'+i+'" title="'+(t.mute?'Unmute ':'Mute ')+part+'">'+glyph(t.mute?'mute':part)+'</button>'+
@@ -340,9 +347,9 @@ function drawPage(page){
     const pitches=notes.map(n=>n.n);
     const lo=Math.min(...pitches),hi=Math.max(...pitches);
     $('roll'+i).innerHTML=notes.map(n=>{
-      const y=i===3?[36,37,38,42,46].indexOf(n.n)/4:(hi===lo?.5:(n.n-lo)/(hi-lo));
+      const y=i===3?[37,38,42,46].indexOf(n.n)/3:(hi===lo?.5:(n.n-lo)/(hi-lo));
       return '<b style="left:calc('+(n.t-page*16)*6.25+'% + 1px);width:calc('+n.d*6.25+'% - 1px);height:'+(i===0?5:6)+'px;bottom:'+(18+y*59)+'%;opacity:'+Math.min(1,n.v/99+.13)+'"></b>';
-    }).join('');
+    }).join('')||(i>=RISE?'<small>Edit placements</small>':'');
   });
   $('range').textContent='Bars '+(page*4+1)+'–'+(page*4+4);
   document.querySelectorAll('.bars small').forEach((el,k)=>el.textContent=page*4+k+1);
@@ -379,8 +386,9 @@ function arrangementUI(){
     $('sections').append(el);
   });
 }
-$('length').onchange=e=>change(()=>state.form=arc(state.take??0,+e.target.value));
+$('length').onchange=e=>change(()=>{resetPlacements(state);state.form=arc(state.take??0,+e.target.value)});
 $('reshape').onclick=()=>change(()=>{
+  resetPlacements(state);
   const previous=JSON.stringify(state.form);
   do{
     state.take=random(100000);
@@ -447,8 +455,10 @@ $('studio').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 $('help').onclick=()=>modal('How to play',`
 <p><strong>Press Space.</strong> Drag the white dot up for more movement or right for brighter timbres and higher voicings. Drift traces one orbit every four bars.</p>
 <p><strong>Arrange.</strong> Choose a length and select each section’s role. Click its bar numbers to listen from there. Reshape changes the arc. Lanes show the current four bars. Edits change the source phrase everywhere.</p>
-<p><strong>Low end.</strong> Undercut, Cavern and Roller add Drive for harmonics and Duck for how much space the bass leaves for the kick.</p>
+<p><strong>Low end.</strong> Undercut through Plasma add Drive for harmonics and Duck for how much space the bass leaves for the kick.</p>
 <p><strong>Shape a phrase.</strong> Click any note lane to edit it or mix its volume. Draw melody follows your contour and snaps to the key. Choose a chord above a bar to reharmonize the generated parts.</p>
+<p><strong>Transitions.</strong> Open Riser, Downlifter or Ear candy to pick sections. Lifts end at a change, falls open a section and ear candy slips into quieter bars. Editing ear candy notes replaces automatic thinning. Reshape resets placements.</p>
+<p><strong>Kick.</strong> Preview individual kicks in the Kick editor. Download one or the entire kit in Export.</p>
 <p><strong>Keep the good bits.</strong> Click an instrument icon to mute. A lock protects that part from the pad, style patterns and regeneration. Key, chords and swing still apply to the ensemble. Locking the melody, voice or bass also holds the chord progression during generation.</p>
 <p><strong>Collect takes.</strong> Click the title to rename. Bookmark snapshots in this browser and recall them from Saved. Export files before clearing browser storage.</p>`);
 $('clip').onclick=()=>{
@@ -501,77 +511,6 @@ $('clip').onclick=()=>{
   };
   update();
 };
-function editor(i,draw=false){
-  modal(draw?'Draw melody':'Edit '+parts[i].toLowerCase(),
-    '<p>'+(draw?'Drag to trace a line. Each new stroke starts a note. Leave space between strokes for rests.':'Tap a cell to toggle a note. Changes snap to the grid. Drag across cells to paint.')+'</p>'+
-    '<label>Track volume <output id="levelValue"></output><input type="range" min="0" max="140" id="level"></label><canvas id="sketch"></canvas><div class="saved"><button class="btn" id="clear">Clear</button><button class="btn" id="reset">Original</button><button class="btn lime" id="apply">Apply</button></div>',true);
-  const track=state.tracks[i];
-  $('level').value=track.level??100;
-  const preview=()=>{
-    slider('level');
-    if(graph)graph.channels[i].gain.setTargetAtTime(track.mute?0:$('level').value/100,ctx.currentTime,.01);
-  };
-  $('level').oninput=preview;preview();
-  $('modal').onclose=()=>{
-    $('modal').onclose=null;
-    if(graph)graph.channels[i].gain.setTargetAtTime(track.mute?0:(track.level??100)/100,ctx.currentTime,.01);
-  };
-  const el=$('sketch'), original=score.tracks[i].notes;
-  const scale=OT.SCALES[state.major?'major':'minor'].st;
-  const low=[45,55,26,0,42][i];
-  const pitches=i===3?[36,37,38,42,46]:Array.from({length:36},(_,k)=>low+k).filter(n=>scale.includes(OT.mod(n-state.key,12)));
-  for(const note of original)if(!pitches.includes(note.n))pitches.push(note.n);
-  pitches.sort((a,b)=>b-a);
-  let grid,prev,erase;
-  const group=()=>Array.from({length:64},(_,k)=>original.filter(n=>n.step===k).map(({n,len,v})=>({n,len,v})));
-  const empty=()=>Array.from({length:64},()=>[]);
-  function paint(){
-    const {c,w,h}=surface(el), dx=(w-32)/64,dy=h/pitches.length;
-    pitches.forEach((n,j)=>{
-      c.fillStyle=j%2?'#ffffff06':'#ffffff0d';c.fillRect(32,j*dy,w-32,dy-1);
-      c.fillStyle='#ccc';c.font='10px sans-serif';c.fillText(i===3?({36:'Kick',37:'Rim',38:'Snare',42:'Hat',46:'Open'})[n]:keys[n%12]+(Math.floor(n/12)-1),2,(j+.75)*dy);
-    });
-    grid.forEach((cell,k)=>{
-      c.fillStyle=k%16===0?'#aaa':k%4===0?'#555':'#28282d';c.fillRect(32+k*dx,0,1,h);
-      for(const note of cell){
-        const next=grid.findIndex((g,a)=>a>k&&g.some(o=>i===1||i===2||i===4||o.n===note.n));
-        const length=Math.min(next<0?64-k:next-k,note.len);
-        c.fillStyle=colors[i];c.fillRect(33+k*dx,pitches.indexOf(note.n)*dy+1,dx*length-1,dy-2);
-      }
-    });
-  }
-  grid=draw?empty():group();paint();
-  $('reset').onclick=()=>{grid=group();paint()};
-  $('clear').onclick=()=>{grid=empty();paint()};
-  gesture(el,()=>{prev=null},({x,y})=>{
-    const col=clamp(Math.floor((x*el.clientWidth-32)/(el.clientWidth-32)*64),0,63);
-    const row=Math.min(pitches.length-1,Math.floor((1-y)*pitches.length));
-    if(!prev)erase=!draw&&grid[col].some(o=>o.n===pitches[row]);
-    const distance=prev?Math.abs(col-prev.col):0;
-    for(let j=distance?1:0;j<=distance;j++){
-      const k=distance?prev.col+j*Math.sign(col-prev.col):col;
-      const n=pitches[distance?Math.round(prev.row+(row-prev.row)*j/distance):row];
-      if(i===1||i===2||i===4)grid[k]=[];
-      else grid[k]=grid[k].filter(o=>o.n!==n);
-      if(!erase)grid[k].push({n,len:1,v:93});
-    }
-    prev={col,row};paint();
-  },()=>{});
-  $('apply').onclick=()=>{
-    if(draw) for(let k=63;k>0;k--){
-      if(grid[k][0]&&grid[k][0].n===grid[k-1][0]?.n){
-        grid[k-1][0].len+=grid[k][0].len;grid[k]=[];
-      }
-    }
-    change(()=>{
-      track.level=+$('level').value;
-      const edits=track.edits;
-      const before=group();
-      grid.forEach((g,k)=>{if(draw||JSON.stringify(g)!==JSON.stringify(before[k]))edits[k]=g});
-    });
-    $('modal').close();
-  };
-}
 $('draw').onclick=()=>editor(1,true);
 $('tap').onclick=()=>{
   modal('Tap a bassline',`
@@ -626,15 +565,22 @@ $('tap').onclick=()=>{
   show();
 };
 $('export').onclick=()=>{
-  if(state.vocal&&!localVoices.has(state.vocal.id))return $('clip').click();
+  const missing=state.vocal&&!localVoices.has(state.vocal.id);
   modal('Export to Ableton',`
     <p>${song.beats/4} bars at ${state.bpm} BPM. Unzip and drag the individual clips onto separate tracks in Live. Load instruments for MIDI and a GM-mapped Drum Rack for drums.</p>
     <button class="btn lime" id="pack">MIDI clips · ZIP</button>
     <button class="btn" id="multi">Multitrack MIDI</button>
     <button class="btn" id="mix">Stereo loop · WAV</button>
     <button class="btn" id="stems">Audio stems · ZIP</button>
-    <p id="status">The stereo loop follows track mutes. Other exports include all five parts. Audio is 44.1 kHz, 16-bit stereo.</p>`);
+    <div class="saved"><button class="btn" id="oneKick">${patches[KICK][state.tracks[KICK].patch]} · WAV</button><button class="btn" id="allKicks">16 kicks · ZIP</button></div>
+    <p id="status">The stereo loop follows mutes. Stems and MIDI include all nine parts. Kick one-shots are dry. Audio is 44.1 kHz, 16-bit stereo.</p>
+    ${mixGuide(state)}`);
+  $('mixGuide').ontoggle=()=>{
+    if($('mixGuide')?.open)$('mixGuide').scrollIntoView({block:'start'});
+  };
+  kickButtons(()=>state.tracks[KICK].patch);
   for(const id of ['pack','multi','mix','stems']) $(id).onclick=async()=>{
+    if(missing&&(id==='mix'||id==='stems'))return $('clip').click();
     const s=clone(state), {tracks}=arrange(s,compose(s));
     const base=s.name.replace(/[^\w -]/g,'').trim()+' '+s.bpm+'bpm '+keys[s.key]+(s.major?'maj':'min')+(s.form?.length?' '+beatsOf(s)/4+'bars':'');
     const status=$('status');
@@ -654,9 +600,7 @@ $('export').onclick=()=>{
         }
         data=OT.zip(files);extension=id==='pack'?' MIDI.zip':' Stems.zip';
       }
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([data]));a.download=base+extension;a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      download(data,base+extension);
       status.textContent='Download prepared.';
     }catch(error){status.textContent='Export failed. '+error.message}
     finally{buttons.forEach(b=>b.disabled=false)}
@@ -709,7 +653,7 @@ function browse(filter){
   for(const [name,styles] of families){
     if(filter!=='All'&&filter!==name)continue;
     const ids=scenes.map((_,i)=>i).filter(i=>styles.includes(scenes[i][1]));
-    ids.sort((a,b)=>Number(a<10)-Number(b<10));
+    ids.sort((a,b)=>Number(a<36)-Number(b<36)||Number(a<10)-Number(b<10));
     total+=ids.length;
     const title=document.createElement('h3');
     title.textContent=name;
@@ -725,3 +669,57 @@ for(const label of ['All',...families.map(f=>f[0])]){
   $('filters').append(button);
 }
 browse('All');
+
+function download(bytes,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function kickButtons(getPatch){
+  const buttons=[$('oneKick'),$('allKicks')];
+  for(const button of buttons)button.onclick=async()=>{
+    const s=clone(state), label=button.textContent;
+    buttons.forEach(b=>b.disabled=true);
+    try{
+      button.textContent='Rendering…';
+      if(button===buttons[0]){
+        const sample=await kickSample(s,getPatch());
+        download(sample.bytes,sample.name);
+      }else{
+        const kit=[];
+        for(const k of patches[KICK].keys())kit.push(await kickSample(s,k));
+        download(OT.zip(kit),'Forma Kicks.zip');
+      }
+    }catch(error){button.textContent=error.message;return}
+    finally{buttons.forEach(b=>b.disabled=false)}
+    button.textContent=label;
+  };
+}
+
+// Advice follows the current patches and clock. No processing is applied here.
+function mixGuide(s){
+  const dotted=Math.round(45000/s.bpm);
+  const patch=i=>s.tracks[i].patch;
+  const tips=[
+    patch(0)===2||patch(0)===5?
+      'Try a filtered Echo throw on the last stab. Roll off the return below 200 Hz.':
+      'High-pass below the bass range. Send a little to a dark hall and duck the return from the kick.',
+    'Try a dotted eighth delay ('+dotted+' ms) with low feedback. Automate the send into gaps in the melody.',
+    (patch(2)===2||patch(2)===8?'Keep the sub dry. ':'Try light saturation for small speakers. ')+
+      'Keep the lows centered and sidechain a compressor from Kick. Start with 2–3 dB of gain reduction.',
+    'Send hats and snare to a short room. Try gentle bus compression if the hits feel disconnected.',
+    s.vocal?'For MIDI, load your trimmed clip on note 60. Try a short slap delay and de-ess before reverb.':
+      'High-pass the low end and try a dark plate. Let a delay repeat just the last syllable.',
+    'Load the one-shot on note 36. Start dry and centered. Shorten the tail if it masks Bass.',
+    'Set MIDI bend range to ±12 semitones. Try a reverse hit with a rising filter. Cut its reverb just before the drop.',
+    'Set MIDI bend range to ±12 semitones. Try a dark reverb tail. High-pass the return to leave space for Kick.',
+    'Pan short hits away from center. Try a quiet ping-pong delay and let the repeats fade before the next fill.'
+  ];
+  return `<details id="mixGuide">
+    <summary>Mix in Ableton · Track tips</summary>
+    <p>Set Live to ${s.bpm} BPM. Start with dry MIDI instruments or samples for these ideas. WAV stems already include Forma’s effects and dynamics. Listen before adding more.</p>
+    ${[KICK,2,3,0,1,4,RISE,FALL,CANDY].map(i=>`
+      <div><strong style="color:${colors[i]}">${parts[i]}</strong> · ${i===4&&s.vocal?'Local vocal':patches[i][patch(i)]}${s.tracks[i].mute?' · muted':''}
+      <p>${tips[i]}</p></div>`).join('')}
+  </details>`;
+}
