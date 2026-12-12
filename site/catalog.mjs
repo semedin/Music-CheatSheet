@@ -61,6 +61,22 @@ export const SECTIONS = [
     ],
   },
   {
+    id: 'hiphop',
+    title: '80s/90s hip hop',
+    blurb: 'Drums, chords and flow for old school, golden age, boom bap, G-funk and late-90s left-field, with MIDI export.',
+    pages: [
+      {file: 'hiphop-drums.html', title: 'Hip hop drum machine', edition: 'New', badge: 'Latest',
+        text: 'An MPC-style drum machine with 2-bar patterns across six eras. Edit steps, set swing, snare push and humanize, chain variations into an 8-bar loop, and export drums and bass as MIDI on an Ableton Drum Rack pad map.',
+        doc: 'HIPHOP.md', src: 'hiphop-src'},
+      {file: 'hiphop-chords.html', title: 'Hip hop chords and melodies', edition: 'New', badge: 'Latest',
+        text: '4-bar chord and melody ideas per era. Swap chords, click the roll to write notes, change voicings and rhythms, flip between a 1995 sampler sound and a 2026 production, and export bass, chords and melody as MIDI.',
+        doc: 'HIPHOP.md', src: 'hiphop-src'},
+      {file: 'hiphop-flow.html', title: 'Rap flow lab', edition: 'New', badge: 'Latest',
+        text: 'Type one bar per line in Finnish or English and see your syllables on the beat with stress and vowels. Flags bars that are too fast or leave no room to breathe, finds rhymes, offers style lenses and an idea generator, and plays the rhythm over a boom bap loop.',
+        doc: 'HIPHOP.md', src: 'hiphop-src'},
+    ],
+  },
+  {
     id: 'drums',
     title: 'Drums & low end',
     blurb: 'Rhythm, kick and bass.',
@@ -137,6 +153,7 @@ export const SECTIONS = [
 export const DOCS = [
   {file: 'README.md', title: 'README', text: 'What is in this folder and how it fits together.'},
   {file: 'WOW.md', title: 'Wow notes', text: 'The bassline cheat sheet: the sixteen lanes, how each section is derived, the preview synth, what is checked and the limits.'},
+  {file: 'HIPHOP.md', title: 'Hip hop toolkit notes', text: 'The 80s/90s hip hop pages: eras, the MIDI export and its pad map, and the limits.'},
   {file: 'OUTSIDE.md', title: 'Outside notes', text: 'The translation check: the twelve places, how each is modelled, what the report measures, how it was validated and the limits.'},
   {file: 'TODO.md', title: 'TODO: pages to build', text: 'Ranked wish list of new pages and folder-wide features.'},
   {file: 'BREEDER.md', title: 'Breeder notes', text: 'Growing grooves by interactive evolution: the genes, crossover, mutation inside the grammar, selection, drift, what is measured and the limits.'},
@@ -180,6 +197,7 @@ export const NAV = [
   {file: 'blueprint.html', label: 'Blueprint'},
   {file: 'transplant.html', label: 'Transplant'},
   {file: 'outside.html', label: 'Outside'},
+  {file: 'hiphop-drums.html', label: 'Hip hop', match: ['hiphop-chords.html', 'hiphop-flow.html']},
   {file: 'drum-library.html', label: 'Drums'},
   {file: 'rumble.html', label: 'Rumble'},
   {file: 'serum-v2.html', label: 'Sound design', match: ['serum.html', 'patch-lab.html', 'sampling.html']},

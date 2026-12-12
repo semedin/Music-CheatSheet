@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hip Hop Drum Machine</title>
+<meta name="claude:search" content="An interactive drum machine for 80s and 90s hip hop, styled like an MPC sampler. Pick an era such as old school, golden-age breaks, East Coast boom bap, G-funk or late-90s left-field, then choose from several two-bar variations, play, edit steps and change tempo, swing, snare push, humanize and key. Includes a lesson that turns a flat beat into a 90s one, a keys table and Ableton notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby reference, hands-on
+   IDEA a grey MPC-style sampler: LCD readout, program buttons, rubber pads, red hits
+   PICTURE the live 2-bar step grid with a moving playhead, editable
+   COLOUR hardware grey ground, ink, MPC red accent, LCD green-grey panel
+   TYPE Archivo 800 + Archivo, VT323 on the LCD
+   LAYOUT modest title, machine full width, then 3-column notes; phone: grid scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#d8d5ce,#1a1917);--panel:light-dark(#ebe9e3,#25241f);--ink:light-dark(#141311,#f0ede5);--mute:light-dark(#5d5a53,#a8a49a);--pad:light-dark(#c4c0b6,#34322d);--pad2:light-dark(#b7b2a7,#3d3b35);--red:#d42a1f;--lcd:light-dark(#b8c2a0,#9aa585);--lcdink:#1d2316;--line:light-dark(#a9a59b,#45423b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);text-wrap:balance}
+h3{font-size:19px}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- site-nav:start --><div id="site-nav" role="navigation" aria-label="All Fieldwork pages"><style>#site-nav{all:initial;box-sizing:border-box;display:flex;align-items:center;gap:2px;width:100%;padding:6px 12px;overflow-x:auto;background:#171e22;color:#c9cdc2;font:500 13px/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;position:relative;z-index:1000;scrollbar-width:thin}#site-nav a{all:unset;display:inline-block;padding:5px 9px;border-radius:4px;color:#c9cdc2;white-space:nowrap;cursor:pointer}#site-nav a:hover{color:#fff;background:#283237}#site-nav a:focus-visible{outline:2px solid #ffc96e;outline-offset:1px}#site-nav a[aria-current=page]{color:#171e22;background:#ffc96e}#site-nav .sn-brand{font-weight:800;letter-spacing:.08em;color:#fff;margin-right:6px}@media print{#site-nav{display:none}}</style><a href="index.html" data-files="index.html" class="sn-brand">FIELDWORK</a><a href="fieldwork-v3.html" data-files="fieldwork-v3.html">Motif Studio</a><a href="breeder.html" data-files="breeder.html">Breeder</a><a href="orbit.html" data-files="orbit.html">Arps</a><a href="pocket.html" data-files="pocket.html">Pocket</a><a href="wow.html" data-files="wow.html">Basslines</a><a href="talk.html" data-files="talk.html">Tech House</a><a href="studio-v2.html" data-files="studio-v2.html melody-v2.html chords-v2.html bass-v2.html">V2 Studio</a><a href="trance.html" data-files="trance.html">Trance</a><a href="xray.html" data-files="xray.html">X-Ray</a><a href="blueprint.html" data-files="blueprint.html">Blueprint</a><a href="transplant.html" data-files="transplant.html">Transplant</a><a href="outside.html" data-files="outside.html">Outside</a><a href="hiphop-drums.html" data-files="hiphop-drums.html hiphop-chords.html hiphop-flow.html">Hip hop</a><a href="drum-library.html" data-files="drum-library.html">Drums</a><a href="rumble.html" data-files="rumble.html">Rumble</a><a href="serum-v2.html" data-files="serum-v2.html serum.html patch-lab.html sampling.html">Sound design</a><a href="field-guides-v1.html" data-files="field-guides-v1.html groove-cheatsheet.html groove-vol2.html low-end.html melody.html chords.html between.html inkey.html keyboard.html arrangement.html buildorder.html the-move.html disco-house-cheatsheet.html">Field guides</a><script data-site-nav>(()=>{const f=decodeURIComponent(location.pathname.split('/').pop()||'index.html');for(const a of document.querySelectorAll('#site-nav a'))if(a.dataset.files.split(' ').includes(f)){a.setAttribute('aria-current','page');break}})()</script></div><!-- site-nav:end -->
+
+<style>
+.top{padding-bottom:12px}
+.top h1{font-size:clamp(32px,4.6vw,50px);text-wrap:balance}
+.top p{margin:10px 0 0;color:var(--mute);max-width:66ch}
+</style>
+<header class="band top"><div class="wrap">
+<h1>80s and 90s hip hop drums, two bars at a time</h1>
+<p>Pick an era, then flip through its variations. Press play, click steps to change them, and use swing, snare push and humanize to get the feel. Chain plays the variations back to back, like a real 8-bar loop. For chords and melodies in the same eras, open the <a href="hiphop-chords.html" style="color:inherit;text-decoration-color:#d42a1f;text-underline-offset:3px">chords page</a>; for lyrics and flow, the <a href="hiphop-flow.html" style="color:inherit;text-decoration-color:#d42a1f;text-underline-offset:3px">rap flow lab</a>.</p>
+</div></header>
+
+<style>
+.mach{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,26px);box-shadow:0 2px 0 var(--line)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:stretch}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:8px;padding:12px 16px;font-family:VT323,monospace;font-size:22px;line-height:1.15;box-shadow:inset 0 2px 6px #0004;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:center}
+.lcd .big{grid-column:1/-1;font-size:32px}
+.lcd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.ctl label{font-weight:600;font-size:14px;white-space:nowrap}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;margin-left:8px;white-space:nowrap;min-width:3.6em;text-align:right}
+.rng{display:flex;align-items:center}
+input[type=range]{flex:1;accent-color:var(--red);height:44px}
+select{height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.prog{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--pad);font-weight:600;cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.prog:active{transform:translateY(1px);box-shadow:none}
+.prog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.var .prog{height:40px;font-weight:400;font-size:15px}
+.var .prog[aria-pressed=true]{background:var(--red);color:#fff;border-color:#9e1d15}
+.play{background:var(--red);color:#fff;border-color:#9e1d15;min-width:110px}
+.play[aria-pressed=true]{background:#8f1a12;color:#fff}
+.sp{flex:1}
+.vfeel{margin:12px 0 14px;font-size:15px;max-width:90ch}
+@media(max-width:860px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.ctl{grid-template-columns:auto minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap">
+<div class="mach" id="mach">
+ <div class="head">
+  <div class="lcd" aria-live="polite">
+   <span class="big" id="lName"></span>
+   <span id="lBpm"></span><span id="lSw"></span>
+   <span id="lKey"></span><span id="lBass"></span>
+  </div>
+  <div class="ctl">
+   <label for="bpm">Tempo</label><div class="rng"><input id="bpm" type="range" min="70" max="125"><output id="bpmO"></output></div>
+   <label for="swing">Swing</label><div class="rng"><input id="swing" type="range" min="50" max="72"><output id="swO"></output></div>
+   <label for="push">Snare push</label><div class="rng"><input id="push" type="range" min="-20" max="40"><output id="puO"></output></div>
+   <label for="hum">Humanize</label><div class="rng"><input id="hum" type="range" min="0" max="20"><output id="huO"></output></div>
+   <label for="key">Key</label><div><select id="key"></select></div>
+  </div>
+ </div>
+ <div class="btns" id="tabs"></div>
+ <div class="btns var" id="vars"></div>
+ <p class="vfeel" id="vfeel"></p>
+ <div class="btns" style="margin:0 0 14px">
+  <button class="prog play" id="play" aria-pressed="false">Play</button>
+  <button class="prog" id="chain" aria-pressed="false">Chain variations</button>
+  <button class="prog" id="reset">Reset</button>
+  <button class="prog" id="clear">Clear</button>
+  <button class="prog" id="all" aria-pressed="false">Show all rows</button>
+  <button class="prog" id="midi">Export MIDI</button>
+  <span id="mtoast" aria-live="polite" style="align-self:center;font-size:14px;font-weight:600;color:var(--red)"></span>
+ </div>
+ <style>
+ .grid{display:grid;grid-template-columns:128px repeat(32,minmax(26px,1fr));gap:3px;min-width:1070px;user-select:none}
+ .rl{font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:6px;cursor:pointer;border-radius:6px;background:none;border:0;text-align:left;height:32px}
+ .rl small{color:var(--mute);font-weight:400;font-size:13px;white-space:nowrap}
+ .rl.off{opacity:.4;text-decoration:line-through}
+ .c{height:32px;border-radius:5px;border:0;background:var(--pad);cursor:pointer;font-size:13px;font-weight:600;padding:0;color:#fff;box-shadow:inset 0 -2px 0 #0002}
+ .c.q{background:var(--pad2)}
+ .c.bar{margin-left:6px}
+ .c[data-v=x]{background:var(--red)}
+ .c[data-v=m]{background:color-mix(in srgb,var(--red) 68%,var(--pad))}
+ .c[data-v=g]{background:color-mix(in srgb,var(--red) 36%,var(--pad))}
+ .c[data-v="2"],.c[data-v="3"]{background:#8f1a12}
+ .c.p{background:var(--ink);color:var(--bg)}
+ .c.now{outline:2px solid var(--ink);outline-offset:-2px;filter:brightness(1.15)}
+ .num{font-size:13px;color:var(--mute);text-align:center;height:18px}
+ .num.bar{margin-left:6px}
+ .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+ .leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+ </style>
+ <div class="scroll"><div class="grid" id="grid"></div></div>
+ <div class="leg">
+  <span><i style="background:var(--red)"></i>Hit</span>
+  <span><i style="background:color-mix(in srgb,var(--red) 68%,var(--pad))"></i>Medium</span>
+  <span><i style="background:color-mix(in srgb,var(--red) 36%,var(--pad))"></i>Ghost</span>
+  <span><i style="background:#8f1a12"></i>Roll on hats and snare: 2 = two 32nds, 3 = triplet over an 8th</span>
+  <span><i style="background:var(--ink)"></i>Bass note</span>
+  <span>Click a step to cycle it. Click a row name to mute. Space plays.</span>
+ </div>
+</div>
+</div></section>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px)}
+.notes h3{margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin-bottom:8px}
+.notes b{font-weight:600}
+.scale{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.scale span{min-width:38px;text-align:center;padding:6px 4px;border-radius:6px;background:var(--pad);font-weight:600;font-size:14px}
+.scale span:first-child{background:var(--red);color:#fff}
+.feel{font-size:clamp(20px,2.4vw,26px);font-weight:800;letter-spacing:-.02em;margin:0 0 20px;max-width:56ch;text-wrap:balance}
+@media(max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+<p class="feel" id="feel"></p>
+<div class="notes">
+ <div><h3>Kit to load</h3><ul id="kit"></ul></div>
+ <div><h3>Key and scale</h3><div id="keys"></div></div>
+ <div><h3>Make it yours</h3><ul id="tips"></ul></div>
+</div>
+</div></section>
+
+<style>
+.nb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.nb ol{margin:14px 0 0;padding-left:20px}
+.nb li{margin-bottom:10px}
+.vel{display:grid;gap:18px}
+.vel .lab{font-weight:600;font-size:15px;margin-bottom:6px}
+.vr{display:flex;gap:3px;height:90px;align-items:flex-end;border-bottom:1px solid var(--line)}
+.vr i{flex:1;border-radius:3px 3px 0 0;background:var(--ink)}
+.vr i.s{background:var(--red)}
+.vr i.z{background:none}
+@media(max-width:760px){.nb{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap nb">
+ <div>
+  <h2>It's not the pattern that makes it boring, it's flat programming</h2>
+  <p style="margin:12px 0 0;max-width:62ch">Most 90s beats have simple patterns. They sounded alive because the drums came from sampled records played by real drummers. You can get most of that back with four moves. The first era tab, "Flat to 90s", adds them one at a time, so you can hear each step.</p>
+  <ol>
+   <li><b>Swing.</b> The off-beat 16ths come in late. An MPC at 54 to 62% is the sound of the era.</li>
+   <li><b>Velocity and ghost notes.</b> Quiet snare hits between the backbeats, and hats that go loud, soft, medium, soft. This matters more than adding hits.</li>
+   <li><b>Push.</b> Drag the snare 10 to 30 ms behind the beat while the kick stays on it. Dilla and RZA beats lean on this.</li>
+   <li><b>Change bar 2.</b> Move one kick or add one ghost in the second bar, then chain variations so the 8-bar loop keeps turning over.</li>
+  </ol>
+ </div>
+ <div class="vel" id="vel"></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:800;border-bottom:2px solid var(--ink)}
+td:nth-child(2),td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right;white-space:normal}.stack td::before{content:attr(data-l);font-weight:600;text-align:left}}
+</style>
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+ <h2 style="margin-bottom:14px">In the 90s the sample picked the key</h2>
+ <p style="margin:0 0 18px;max-width:72ch">Producers chopped soul, jazz and funk records, so the key was whatever the record was in, almost always minor or Dorian. Work out the loop's root note first, then play the bass and any extra keys in that scale. If you start from scratch, the keys below are safe picks.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Era</th><th>Years</th><th>BPM</th><th>Common keys</th><th>Scale</th><th>Signature</th></tr></thead><tbody id="tbl"></tbody></table></div>
+</div></section>
+
+<style>
+.ab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,40px)}
+.ab ol{margin:12px 0 0;padding-left:20px}
+.ab li{margin-bottom:10px}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;max-width:440px}
+.pads div{background:var(--pad);border-radius:8px;padding:10px 8px;font-size:14px;box-shadow:inset 0 -3px 0 #0002}
+.pads b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+@media(max-width:760px){.ab{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap ab">
+ <div>
+  <h2>Into Ableton</h2>
+  <ol>
+   <li><b>Export MIDI</b> saves a zip with a drums .mid (on the pads shown here, swing and snare push baked in) and a bass .mid. Unzip it and drag the files onto a Drum Rack track and a bass track.</li>
+   <li><b>Drum Rack</b> with samples on the pads shown here, so the grid maps straight onto the piano roll.</li>
+   <li><b>Swing from the Groove Pool</b>: drag an MPC 16 Swing groove (54 to 62) onto the drum clip. To keep the kick straight like Dilla, put the kick in its own clip without the groove.</li>
+   <li><b>Snare push</b>: give the snare its own chain or track and set Track Delay to +10 to +30 ms.</li>
+   <li><b>Humanize</b>: raise Random and Velocity on the groove, or use the MIDI Velocity device's Random.</li>
+   <li><b>Use real breaks</b>: slice a break to a new Drum Rack (right-click the clip) and resequence the hits. That is how most 90s beats were built.</li>
+  </ol>
+ </div>
+ <div>
+  <h3>Pad layout used in the grid</h3>
+  <div class="pads">
+   <div><b>C1</b>Kick</div><div><b>C#1</b>Rim</div><div><b>D1</b>Snare</div><div><b>D#1</b>Clap</div>
+   <div><b>E1</b>Bongo</div><div><b>F1</b>Tambourine</div><div><b>F#1</b>Closed hat</div><div><b>G1</b>Shaker</div>
+   <div><b>G#1</b>Cowbell</div><div><b>A1</b>Crash</div><div><b>A#1</b>Open hat</div><div><b>B1</b>Ride</div>
+  </div>
+  <p style="color:var(--mute);font-size:14px;margin-top:14px">Sounds here are synthesised stand-ins. Patterns marked "type" are written in the feel of a famous break, not transcribed from it. Bass goes on its own track.</p>
+ </div>
+</div></section>
+
+<script>
+{
+/* MIDI + zip export (store-only zip, format-1 MIDI, 96 ticks per quarter) */
+const MX=(()=>{const enc=new TextEncoder(),str=s=>[...enc.encode(s)];
+ const vlq=n=>{n=Math.max(0,Math.round(n));const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};
+ const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255];
+ function track(name,notes,meta){const ev=[{t:0,o:-2,b:[0xFF,0x03,...vlq(str(name).length),...str(name)]}];
+  (meta||[]).forEach(m=>{const s=str(m.text);ev.push({t:Math.max(0,Math.round(m.t)),o:-1,b:[0xFF,0x05,...vlq(s.length),...s]})});
+  notes.forEach(x=>{const t=Math.max(0,Math.round(x.t)),d=Math.max(1,Math.round(x.d)),ch=x.ch||0,v=Math.max(1,Math.min(127,Math.round(x.v)));ev.push({t,o:1,b:[0x90|ch,x.n,v]});ev.push({t:t+d,o:0,b:[0x80|ch,x.n,0]})});
+  ev.sort((a,b)=>a.t-b.t||a.o-b.o);let last=0;const data=[];ev.forEach(e=>{data.push(...vlq(e.t-last),...e.b);last=e.t});data.push(0,0xFF,0x2F,0);
+  return [0x4D,0x54,0x72,0x6B,...u32(data.length),...data]}
+ function file(bpm,tracks){const tp=Math.round(60000000/bpm);const t0=[0,0xFF,0x51,3,tp>>16&255,tp>>8&255,tp&255,0,0xFF,0x58,4,4,2,24,8,0,0xFF,0x2F,0];
+  let out=[0x4D,0x54,0x68,0x64,0,0,0,6,0,1,...u16(tracks.length+1),...u16(96),0x4D,0x54,0x72,0x6B,...u32(t0.length),...t0];tracks.forEach(t=>{out=out.concat(t)});return new Uint8Array(out)}
+ const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+ function zip(files){const l16=n=>[n&255,n>>8&255],l32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];const parts=[];let cen=[],off=0;
+  files.forEach(f=>{const nm=str(f.name),c=crc(f.data),sz=f.data.length;
+   const h=[0x50,0x4b,3,4,...l16(20),0,0,0,0,0,0,...l16(0x21),...l32(c),...l32(sz),...l32(sz),...l16(nm.length),0,0,...nm];parts.push(new Uint8Array(h),f.data);
+   cen=cen.concat([0x50,0x4b,1,2,...l16(20),...l16(20),0,0,0,0,0,0,...l16(0x21),...l32(c),...l32(sz),...l32(sz),...l16(nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...l32(off),...nm]);off+=h.length+sz});
+  const cd=new Uint8Array(cen);parts.push(cd,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...l16(files.length),...l16(files.length),...l32(cd.length),...l32(off),0,0]));return new Blob(parts,{type:'application/zip'})}
+ const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+ const slug=s=>s.toLowerCase().replace(/[^a-z0-9äöå]+/g,'-').replace(/^-|-$/g,'');
+ async function save(name,files,say){const dl=await dlP;if(!dl){const a=document.createElement('a'),u=URL.createObjectURL(zip(files));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('Saved '+name+'. Unzip it and drag the .mid files into Ableton.');return}
+  try{await dl.save({filename:name,data:zip(files)});say('Saved '+name+'. Unzip it and drag the .mid files into Ableton.')}
+  catch(e){say(e&&e.code==='declined'?'Export cancelled.':'Could not save: '+(e&&e.message||'unavailable'))}}
+ return {track,file,save,slug}})();
+
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const SCALES={'Dorian':[0,2,3,5,7,9,10],'Natural minor':[0,2,3,5,7,8,10],'Phrygian':[0,1,3,5,7,8,10],'Minor pentatonic':[0,3,5,7,10]};
+const ROWS=[{id:'kick',n:'Kick'},{id:'snare',n:'Snare',roll:1},{id:'clap',n:'Clap'},{id:'rim',n:'Rim'},{id:'chh',n:'Closed hat',roll:1},{id:'ohh',n:'Open hat'},{id:'ride',n:'Ride'},{id:'crash',n:'Crash'},{id:'tamb',n:'Tambourine'},{id:'bongo',n:'Bongo'},{id:'shk',n:'Shaker'},{id:'bell',n:'Cowbell'},{id:'bass',n:'Bass',p:1}];
+const CORE=['kick','snare','chh'];
+const b=(a,c)=>(a+(c??a)).replace(/ /g,'').padEnd(32,'.').slice(0,32);
+const S24=b('.... x... .... x...');
+const G=[
+{id:'lesson',name:'Flat to 90s',years:'lesson',range:'92',key:9,scale:'Dorian',keys:'A minor here; in practice the sample decides',sig:'Same beat, four moves added one by one',len:.45,
+feel:'One beat, four steps. Play step 1, then click through to step 4 and listen to what each move adds.',
+kit:[['Kick','short and round, not a modern sub kick'],['Snare','one fat snare; the ghosts use the same sample at low velocity'],['Hats','one closed hat, velocity does the work'],['Bass','a simple line under the kick']],
+tips:['Turn chain on: it plays steps 1 to 4 in a row, which makes the difference obvious.','On step 4, move Snare push to 0 and back to hear what lateness does.','Take any other pattern and run the same four moves on it.'],
+v:[
+{n:'1. Flat',bpm:92,sw:50,feel:'Quantized, every hit full velocity. This is the "boring" version.',d:{kick:b('x... ...x ..x. ....'),snare:S24,chh:b('x.x. x.x. x.x. x.x.')}},
+{n:'2. + Swing',bpm:92,sw:60,feel:'Same notes, MPC swing at 60%. The off-beats lean back.',d:{kick:b('x... ...x ..x. ....'),snare:S24,chh:b('x.x. x.x. x.x. x.x.')}},
+{n:'3. + Ghosts and velocity',bpm:92,sw:60,feel:'16th hats at varied velocity, ghost snares, a different kick in bar 2.',d:{kick:b('x... ...x ..x. ....','x... ...x .xx. ....'),snare:b('.... x..g .g.. x...','.... x..g .g.. x.g.'),chh:b('xgmg xgmg xgmg xgmg','xgmg xgmg xgmg xg..'),ohh:b('','.... .... .... ..x.')}},
+{n:'4. + Push, layers, bass',bpm:92,sw:60,hum:6,nudge:{snare:14,clap:14},feel:'Snare and clap 14 ms late, a little humanize, a tambourine on the backbeat and a bass line.',d:{kick:b('x... ...x ..x. ....','x... ...x .xx. ....'),snare:b('.... x..g .g.. x...','.... x..g .g.. x.g.'),clap:S24,tamb:b('.... m... .... m...'),chh:b('xgmg xgmg xgmg xgmg','xgmg xgmg xgmg xg..'),ohh:b('','.... .... .... ..x.')},p:{bass:[[0,0],[7,0],[10,3],[16,0],[23,-2],[26,-2]]}}]},
+{id:'old',name:"Old school",years:'1984–88',range:'96–110',key:4,scale:'Natural minor',keys:'E, A, D minor, or no key: often just drums and a stab',sig:'Drum machines, hard and straight, crash on the one',len:1.1,
+feel:'Drum machine era: straight or barely swung, loud kick and snare, boomy 808, crash on the one.',
+kit:[['Kick','808 or DMX style, long boom. Splice: "808 kick classic", "DMX kick"'],['Snare and clap','hard, short, layered; gated reverb works'],['Hats','machine hats, 8ths or 16ths'],['Extras','808 cowbell, crash, a vocal "hit" or orchestra stab']],
+tips:['Keep it on the grid. The machine stiffness is the sound.','Put a crash on beat 1 every 4 or 8 bars, not every bar.','Turn tempo up to 108 for the rock-rap energy.'],
+v:[
+{n:'Hard drum machine',bpm:104,sw:50,feel:'Kick, snare and clap slammed together, straight 8th hats, crash on the one.',d:{kick:b('x... ..x. x... ....','x... ..x. x.x. ....'),snare:S24,clap:S24,chh:b('x.x. x.x. x.x. x.x.'),crash:b('x...','')}},
+{n:'808 cowbell party',bpm:100,sw:52,feel:'Busy 16th hats, an 808 cowbell, and a long 808 bass that booms.',d:{kick:b('x... .... x..x ....','x... ..x. x... ..x.'),snare:S24,clap:S24,chh:b('xmxm xmxm xmxm xmxm'),bell:b('..x. .... ..x. .x..')},p:{bass:[[0,0],[8,0],[11,0],[16,0],[22,0],[24,3],[30,-2]]}},
+{n:'Rock-rap stomp',bpm:98,sw:50,feel:'Half-rock: big kick, straight hats, a snare flam to close bar 2.',d:{kick:b('x... .... x.x. ....'),snare:b('.... x... .... x...','.... x... .... x.xx'),chh:b('x.x. x.x. x.x. x.x.'),crash:b('x...','')}}]},
+{id:'breaks',name:'Golden-age breaks',years:'1988–93',range:'92–110',key:7,scale:'Dorian',keys:'Whatever the funk loop is in; G, A, C, D minor are common',sig:'Sampled funk breaks: busy kicks, ghost snares, bongos',len:.45,
+feel:'Funk drummers, sampled: kicks dancing around the backbeat, ghost notes everywhere, open hats and percussion.',
+kit:[['Break','a real break sliced in Simpler or a Drum Rack. Splice: "funk break", "breakbeat 100 bpm"'],['Kick','layer a punchy kick under the break kick for weight'],['Snare','keep the break snare; layer a modern one quietly'],['Percussion','bongos, congas, tambourine for the Apache and Bronx feel']],
+tips:['Mute the kick and snare rows and you hear how much the ghosts and hats carry.','Try the Funky Drummer-type at 95 instead of 100: instantly more hip hop.','Chain the four breaks for a DJ-style break medley.'],
+v:[
+{n:'Funky Drummer-type',bpm:100,sw:54,hum:4,feel:'Syncopated kick, ghost snares on every gap, an open hat on the "and" of 2.',d:{kick:b('x.x. .... x.x. ..x.','x.x. .... ..x. ..x.'),snare:b('...g x..g .g.g x..g','.g.g x..g .g.. x.g.'),chh:b('xmxm xm.m xmxm xmxm'),ohh:b('.... ..x. .... ....')}},
+{n:'Impeach-type',bpm:96,sw:56,feel:'Laid-back kick doubling into beat 3, plain backbeat, open hat at the end of each bar.',d:{kick:b('x... ...x x... ....','x... ...x x.x. ..x.'),snare:S24,chh:b('x.x. x.x. x.x. x...'),ohh:b('.... .... .... ..x.')}},
+{n:'Apache-type, bongos',bpm:102,sw:56,feel:'The percussion is the groove: bongos and tambourine on top of a light kit.',d:{kick:b('x... ..x. .x.. ....','x... ..x. .x.. ..x.'),snare:S24,bongo:b('x.gx .gx. x.gx .gx.'),tamb:b('mgmg xgmg mgmg xgmg')}},
+{n:'Think-type, fast',bpm:108,sw:52,feel:'Faster and tighter, with a ghost-snare tail into bar 3.',d:{kick:b('x... ..x. ..x. x...','x... ..x. .x.. x...'),snare:b('.... x..g .g.. x..g','.... x..g .g.. x.gx'),chh:b('xmxm xmxm xmxm xmxm')}}]},
+{id:'east',name:'East Coast boom bap',years:'1993–97',range:'86–96',key:2,scale:'Dorian',keys:'D, A, E, F, C minor',sig:'Hard snare, chopped samples, swing, dusty texture',len:.5,
+feel:'New York in the mid 90s: hard snares, chopped jazz and soul, swing between 54 and 62, and very little else.',
+kit:[['Kick','dusty, short, sampled off vinyl. Splice: "boom bap kick"'],['Snare','loud and cracky, often layered with a clap. Splice: "dusty snare"'],['Hats','from breaks, sometimes just quarter notes; or a jazz ride'],['Music','chopped soul or jazz sample, upright or filtered bass']],
+tips:['Filter the sample bass out (high-pass about 150 Hz) and play your own bass line.','The darker variations want a minor sample with a flat 2nd: Phrygian.','Leave space. If the sample is busy, take hats out.'],
+v:[
+{n:'Premier chop',bpm:92,sw:56,feel:'Hard and punchy: snare and clap together, 8th hats with accents, kick pushing into bar 2.',d:{kick:b('x.x. .... ..x. ....','x... ..xx ..x. ....'),snare:S24,clap:S24,chh:b('x.m. x.m. x.m. x.m.')},p:{bass:[[0,0],[2,0],[10,3],[16,0],[22,-2],[23,-2],[26,3]]}},
+{n:'Pete Rock shuffle',bpm:94,sw:62,feel:'Heavy swing, shuffling 16th hats with ghosts, tambourine on the backbeat.',d:{kick:b('x... ...x ..x. ....','x... ...x .x.x ....'),snare:S24,tamb:S24,chh:b('xgmg xgmg xgmg xgmg'),ohh:b('','.... .... .... ..x.')},p:{bass:[[0,0],[7,0],[10,5],[16,3],[23,3],[26,0]]}},
+{n:'Queensbridge dark',bpm:90,sw:54,feel:'Sparse and cold: quarter-note hats, a heavy snare, bass touching the flat 2nd.',d:{kick:b('x... .... ..x. ....','x... ...x ..x. ....'),snare:S24,chh:b('x... x... x... x..m'),rim:b('.... .... .x.. ....','')},p:{bass:[[0,0],[10,1],[16,0],[26,-2]]}},
+{n:'Wu raw',bpm:93,sw:55,hum:12,nudge:{snare:18},feel:'Loose and gritty: snare dragging 18 ms, lots of humanize, nothing quite on the grid.',d:{kick:b('x..x ..x. ..x. ....','x... ..x. .xx. ....'),snare:b('.... x... .... x...','.... x... .... x..g'),chh:b('x.x. x.x. x.x. x.x.','x.x. x.x. x.x. x...'),ohh:b('','.... .... .... ..x.')}},
+{n:'Native Tongues jazz',bpm:90,sw:60,feel:'Soft kick, rimshot backbeat, jazz ride instead of hats and a walking bass.',d:{kick:b('m... ...m ..m. ....','m... ...m .m.m ....'),rim:S24,snare:b('.... g... .... g...'),ride:b('x... x.m. x... x.m.')},p:{bass:[[0,0],[4,3],[8,5],[12,7],[16,9],[20,7],[24,5],[28,3]]}}]},
+{id:'west',name:'West Coast G-funk',years:'1992–96',range:'88–98',key:4,scale:'Minor pentatonic',keys:'E, G, A, B♭ minor',sig:'Snare and clap stacked, gliding synth bass, whiny lead',len:.5,
+feel:'Laid back and clean: snare and clap stacked, busy hats, a rubbery synth bass with glides.',
+kit:[['Bass','synth bass with short glide (Moog-style presets in Analog Lab)'],['Snare and clap','stacked on 2 and 4. Splice: "g-funk clap"'],['Hats','16ths with alternating velocity, or quarters plus open hats'],['Lead','high sine or saw whistle lead on the minor pentatonic']],
+tips:['Play the bass on your keyboard rather than drawing it.','Glides on the bass (marked ~) are what make it G-funk.','Chords: minor 7 and minor 9, slow.'],
+v:[
+{n:'G-funk roll',bpm:94,sw:54,feel:'Busy 16th hats, stacked backbeat, a bass that walks up the pentatonic and slides.',d:{kick:b('x... ..x. ..x. ....','x... ..x. x... ..x.'),snare:S24,clap:S24,chh:b('xgxg xgxg xgxg xgxg'),ohh:b('.... .... .... ..x.','')},p:{bass:[[0,0],[6,0],[10,3],[14,5,1],[16,7],[22,5],[24,3],[30,-2,1]]}},
+{n:'Lowrider slow',bpm:88,sw:56,feel:'Slower, with open hats on every off-beat and a bass that bends.',d:{kick:b('x... .... x.x. ....','x... ..x. x... ....'),snare:S24,clap:S24,chh:b('x... x... x... x...'),ohh:b('..x. ..x. ..x. ..x.')},p:{bass:[[0,0],[8,0],[11,-2,1],[16,3],[24,5],[27,3,1],[30,0]]}}]},
+{id:'late',name:"Late '90s left-field",years:'1996–2000',range:'86–100',key:5,scale:'Dorian',keys:'F, E♭, B♭ minor, Rhodes chords',sig:'Drunk timing, swung hats over a straight kick, stutters',len:.5,
+feel:'The late 90s broke the grid: drunk Dilla timing on one side, stuttering Timbaland syncopation on the other.',
+kit:[['Kick','soft and warm, a little long'],['Snare and clap','layered, played late. Splice: "dilla snare"'],['Hats','swung hats, triplet flicks'],['Music','Rhodes chords (maj7, min9), filtered sample, odd percussion']],
+tips:['Dilla-type: the kick row ignores swing. That clash is the drunk feel.','Try snare push at 30 ms, then at 0, and hear the difference.','Timbaland-type: add odd sounds on the bongo row (mouth clicks, water drops).'],
+v:[
+{n:'Dilla-type drunk',bpm:88,sw:64,hum:8,nudge:{snare:24,clap:24,kick:-6},straight:['kick'],feel:'Kick straight and slightly early, hats heavily swung, snare and clap 24 ms late.',d:{kick:b('x... ...x ..x. ...x','x... .x.. ..x. ....'),snare:S24,clap:S24,chh:b('x.mx m.x. x.mx m.x.')},p:{bass:[[0,0],[7,0],[11,5],[16,3],[21,3],[26,-2]]}},
+{n:'Timbaland-type stutter',bpm:96,sw:50,feel:'Syncopated kick, triplet hat flicks, a snare stutter, odd percussion.',d:{kick:b('x..x ..x. .x.. x...','x... x..x ..x. .x..'),snare:b('.... x... .... x...','.... x... .... x.2.'),clap:S24,chh:b('x.x. x.3. x.x. 3.x.'),bongo:b('...x ..x. ...x ..x.')},p:{bass:[[0,0],[3,0],[7,0],[14,3],[16,0],[20,-2],[25,0]]}}]}
+];
+const VEL={x:1,m:.65,g:.35};
+const $=s=>document.querySelector(s);
+let grp=G[0],vi=0,st=null,store={},mute={},showAll=false,chain=false,key=grp.key;
+const keySel=$('#key');keySel.innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n} minor</option>`).join('');
+$('#tabs').innerHTML=G.map(g=>`<button class="prog" data-g="${g.id}" aria-pressed="false">${g.name}</button>`).join('');
+function fresh(v){const s={bpm:v.bpm,sw:v.sw,hum:v.hum||0,nudge:Object.assign({},v.nudge||{}),straight:v.straight||[],rows:{}};
+ ROWS.forEach(r=>{if(r.p){const a=Array(32).fill(null);(v.p?.[r.id]||[]).forEach(([i,o,g])=>a[i]={o,g:!!g});s.rows[r.id]=a}else s.rows[r.id]=(v.d[r.id]||b('')).split('')});return s}
+function setVar(g,i){grp=g;vi=i;const k=g.id+':'+i;if(!store[k])store[k]=fresh(g.v[i]);st=store[k];
+ $('#bpm').value=st.bpm;$('#swing').value=st.sw;$('#push').value=st.nudge.snare||0;$('#hum').value=st.hum;
+ document.querySelectorAll('#tabs .prog').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===g.id));
+ $('#vars').innerHTML=g.v.map((v,j)=>`<button class="prog" data-v="${j}" aria-pressed="${j===i}">${v.n}</button>`).join('');
+ $('#vfeel').textContent=g.v[i].feel;lcd();draw()}
+function setGroup(g){key=g.key;keySel.value=key;setVar(g,0);info()}
+const mtof=m=>440*2**((m-69)/12);
+const bm=o=>28+((key-4+12)%12)+o;
+const nn=m=>NOTES[((m%12)+12)%12];
+function lcd(){$('#lName').textContent=grp.v[vi].n;$('#lBpm').textContent=st.bpm+' BPM';$('#lSw').textContent='Swing '+st.sw+'%';$('#lKey').textContent='Key '+NOTES[key]+' minor';$('#lBass').textContent='Bass '+nn(bm(0))+' '+mtof(bm(0)).toFixed(1)+' Hz';
+ $('#bpmO').textContent=st.bpm;$('#swO').textContent=st.sw+'%';const p=st.nudge.snare||0;$('#puO').textContent=(p>0?'+':'')+p+' ms';$('#huO').textContent=st.hum+' ms'}
+function used(id){return st.rows[id].some(v=>v&&v!=='.')}
+function draw(){let h='<div></div>';for(let i=0;i<32;i++)h+=`<div class="num${i===16?' bar':''}">${i%4===0?(i%16)/4+1:''}</div>`;
+ ROWS.forEach(r=>{if(!showAll&&!CORE.includes(r.id)&&!used(r.id))return;const nd=st.nudge[r.id],tag=st.straight.includes(r.id)?'straight':nd?(nd>0?'+':'')+nd+'ms':'';
+  h+=`<button class="rl${mute[r.id]?' off':''}" data-m="${r.id}">${r.n}<small>${tag}</small></button>`;
+  for(let i=0;i<32;i++){const q=Math.floor(i/4)%2?' q':'',br=i===16?' bar':'',v=st.rows[r.id][i];
+   if(r.p)h+=`<button class="c${q}${br}${v?' p':''}" data-r="${r.id}" data-i="${i}" aria-label="${r.n} step ${i+1}">${v?nn(bm(v.o))+(v.g?'~':''):''}</button>`;
+   else h+=`<button class="c${q}${br}" data-r="${r.id}" data-i="${i}" data-v="${v}" aria-label="${r.n} step ${i+1}">${v==='2'||v==='3'?v:''}</button>`}});
+ $('#grid').innerHTML=h;shown=-1}
+function info(){$('#feel').textContent=grp.feel;
+ $('#kit').innerHTML=grp.kit.map(([a,c])=>`<li><b>${a}:</b> ${c}</li>`).join('');
+ $('#tips').innerHTML=grp.tips.map(t=>`<li>${t}</li>`).join('');keysInfo()}
+function keysInfo(){const sc=SCALES[grp.scale];
+ $('#keys').innerHTML=`<p style="margin:0"><b>Common:</b> ${grp.keys}. <b>Scale:</b> ${grp.scale}.</p><div class="scale">${sc.map(x=>`<span>${NOTES[(key+x)%12]}</span>`).join('')}</div><p style="margin:0">Bass root ${nn(bm(0))}${Math.floor(bm(0)/12)-1} is ${mtof(bm(0)).toFixed(1)} Hz. Bass notes in the grid follow the key you pick.</p>`}
+$('#tabs').addEventListener('click',e=>{const t=e.target.closest('[data-g]');if(t)setGroup(G.find(g=>g.id===t.dataset.g))});
+$('#vars').addEventListener('click',e=>{const t=e.target.closest('[data-v]');if(t)setVar(grp,+t.dataset.v)});
+$('#grid').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){mute[m.dataset.m]=!mute[m.dataset.m];draw();return}
+ const c=e.target.closest('[data-r]');if(!c)return;const r=ROWS.find(x=>x.id===c.dataset.r),i=+c.dataset.i,a=st.rows[r.id];
+ if(r.p)a[i]=a[i]?null:{o:0,g:false};else{const cyc=r.roll?['.','x','m','g','2','3']:['.','x','m','g'];a[i]=cyc[(cyc.indexOf(a[i])+1)%cyc.length]}
+ draw();if(a[i]&&a[i]!=='.'){ac();trig(r.id,a[i],ctx.currentTime+.01)}});
+$('#bpm').addEventListener('input',e=>{st.bpm=+e.target.value;lcd()});
+$('#swing').addEventListener('input',e=>{st.sw=+e.target.value;lcd()});
+$('#push').addEventListener('input',e=>{const v=+e.target.value;st.nudge.snare=v;st.nudge.clap=v;lcd();draw()});
+$('#hum').addEventListener('input',e=>{st.hum=+e.target.value;lcd()});
+keySel.addEventListener('change',e=>{key=+e.target.value;lcd();keysInfo();draw()});
+$('#reset').addEventListener('click',()=>{delete store[grp.id+':'+vi];setVar(grp,vi)});
+$('#clear').addEventListener('click',()=>{ROWS.forEach(r=>st.rows[r.id]=r.p?Array(32).fill(null):Array(32).fill('.'));draw()});
+$('#all').addEventListener('click',e=>{showAll=!showAll;e.currentTarget.setAttribute('aria-pressed',showAll);draw()});
+$('#chain').addEventListener('click',e=>{chain=!chain;e.currentTarget.setAttribute('aria-pressed',chain)});
+
+/* audio */
+let ctx,out,nb,lastB=null,lastF=0;
+function ac(){if(!ctx){ctx=new AudioContext();const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;out=ctx.createGain();out.gain.value=.7;out.connect(comp);comp.connect(ctx.destination);
+ nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(ctx.state==='suspended')ctx.resume();return ctx}
+function env(t,v,dec,att=.002){const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dec);g.connect(out);return g}
+function noise(t,dur,type,fq,q,dst){const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fq;f.Q.value=q||.7;s.connect(f);f.connect(dst);s.start(t);s.stop(t+dur)}
+function osc(t,dur,type,fq,dst){const o=ctx.createOscillator();o.type=type;o.frequency.value=fq;o.connect(dst);o.start(t);o.stop(t+dur);return o}
+const shaper=(()=>{const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(1.6*x)}return c})();
+const voice={
+ kick(t,v){const boom=grp.id==='old';const g=env(t,v,boom?.7:.38);const o=osc(t,.75,'sine',150,g);o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(boom?44:52,t+.1)},
+ snare(t,v){noise(t,.22,'highpass',1300,.7,env(t,v*.75,.2));osc(t,.1,'triangle',185,env(t,v*.45,.08))},
+ clap(t,v){const g=ctx.createGain();g.connect(out);const p=g.gain;p.setValueAtTime(0,t);[0,.011,.022].forEach(d=>{p.setValueAtTime(v*.8,t+d);p.exponentialRampToValueAtTime(.1,t+d+.009)});p.setValueAtTime(v*.7,t+.03);p.exponentialRampToValueAtTime(.001,t+.2);noise(t,.22,'bandpass',1500,.9,g)},
+ rim(t,v){const g=env(t,v*.5,.05);const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.connect(g);osc(t,.06,'triangle',820,f);osc(t,.06,'square',2200,f)},
+ chh(t,v){noise(t,.06,'highpass',7500,.7,env(t,v*.38,.045))},
+ ohh(t,v){noise(t,.36,'highpass',7000,.7,env(t,v*.32,.32))},
+ ride(t,v){const g=env(t,v*.16,.55);const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=3000;f.connect(g);[1,1.48,2.17,2.93].forEach(m=>osc(t,.6,'square',420*m,f));noise(t,.5,'bandpass',8000,1.5,env(t,v*.12,.4))},
+ crash(t,v){noise(t,1.4,'highpass',4000,.5,env(t,v*.3,1.3))},
+ tamb(t,v){noise(t,.15,'bandpass',8500,3,env(t,v*.45,.12,.004))},
+ bongo(t,v){const hi=v>.5,f0=hi?420:300;const g=env(t,v*.55,.16);const o=osc(t,.18,'sine',f0*1.3,g);o.frequency.exponentialRampToValueAtTime(f0,t+.03)},
+ shk(t,v){noise(t,.09,'bandpass',6000,2,env(t,v*.35,.07,.012))},
+ bell(t,v){const g=env(t,v*.2,.25);const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=1.4;f.connect(g);osc(t,.3,'square',540,f);osc(t,.3,'square',800,f)},
+ bass(t,v,o,gl){const fq=mtof(bm(o)),len=grp.len;if(lastB){const L=lastB;L.g.gain.cancelScheduledValues(t);L.g.gain.setTargetAtTime(0,t,.012);L.o.stop(t+.08)}
+  const ws=ctx.createWaveShaper();ws.curve=shaper;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.006);g.gain.setTargetAtTime(0,t+len*.4,len*.35);ws.connect(g);g.connect(out);
+  const os=ctx.createOscillator();os.type='triangle';os.connect(ws);
+  if(gl&&lastF){os.frequency.setValueAtTime(lastF,t);os.frequency.exponentialRampToValueAtTime(fq,t+.09)}else os.frequency.setValueAtTime(fq,t);
+  os.start(t);os.stop(t+len*2+.2);lastB={o:os,g};lastF=fq}
+};
+function trig(id,v,t){if(mute[id])return;const sd=60/st.bpm/4;
+ if(typeof v==='object'){voice[id](t,1,v.o,v.g);return}
+ const r=st.hum?1-Math.random()*st.hum/60:1;
+ if(VEL[v])voice[id](t,VEL[v]*r);
+ else if(v==='2'){voice[id](t,.9);voice[id](t+sd/2,.65)}
+ else if(v==='3'){for(let k=0;k<3;k++)voice[id](t+k*2*sd/3,.85-k*.12)}}
+let playing=false,step=0,next=0,timer=null,vq=[],shown=-1,loops=0;
+function tick(){while(next<ctx.currentTime+.12){const sd=60/st.bpm/4;
+ ROWS.forEach(r=>{const v=st.rows[r.id][step];if(!v||v==='.')return;
+  let t=next;if(step%2&&!st.straight.includes(r.id))t+=(st.sw/50-1)*sd;
+  t+=(st.nudge[r.id]||0)/1000;if(st.hum)t+=(Math.random()*2-1)*st.hum/1000;
+  trig(r.id,v,Math.max(t,ctx.currentTime+.002))});
+ vq.push({s:step,t:next});next+=sd;step=(step+1)%32;
+ if(step===0){loops++;if(chain)setVar(grp,(vi+1)%grp.v.length)}}}
+function frame(){if(!playing)return;const now=ctx.currentTime;let s=-1;while(vq.length&&vq[0].t<=now)s=vq.shift().s;
+ if(s>=0&&s!==shown){document.querySelectorAll('.c.now').forEach(c=>c.classList.remove('now'));document.querySelectorAll(`.c[data-i="${s}"]`).forEach(c=>c.classList.add('now'));shown=s}requestAnimationFrame(frame)}
+function toggle(){ac();playing=!playing;const p=$('#play');p.setAttribute('aria-pressed',playing);p.textContent=playing?'Stop':'Play';
+ if(playing){step=0;loops=0;next=ctx.currentTime+.05;vq=[];lastF=0;timer=setInterval(tick,25);tick();requestAnimationFrame(frame)}
+ else{clearInterval(timer);if(lastB){try{lastB.g.gain.setTargetAtTime(0,ctx.currentTime,.02)}catch(e){}}document.querySelectorAll('.c.now').forEach(c=>c.classList.remove('now'));shown=-1}}
+$('#play').addEventListener('click',toggle);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
+
+/* velocity picture + table */
+const L=G[0].v,bars=[{n:'Flat: every hat and snare at full velocity',v:L[0]},{n:'90s: the same bar with velocity and ghosts',v:L[2]}];
+$('#vel').innerHTML=bars.map(o=>{const ch=o.v.d.chh,sn=o.v.d.snare;
+ return `<div><div class="lab">${o.n}</div><div class="vr">${Array.from({length:16},(_,i)=>{const s=sn[i]!=='.',c=s?sn[i]:ch[i];return c==='.'?'<i class="z"></i>':`<i class="${s?'s':''}" style="height:${VEL[c]*100}%"></i>`}).join('')}</div></div>`}).join('')+
+ '<p style="font-size:14px;color:var(--mute);margin:0">One bar, 16 steps. Bar height is velocity. Red is snare, black is hats.</p>';
+$('#tbl').innerHTML=G.slice(1).map(g=>`<tr><td><b>${g.name}</b></td><td>${g.years}</td><td>${g.range}</td><td>${g.keys}</td><td>${g.scale}</td><td>${g.sig}</td></tr>`).join('');
+const PAD={kick:36,rim:37,snare:38,clap:39,bongo:40,tamb:41,chh:42,shk:43,bell:44,crash:45,ohh:46,ride:47};
+const say=t=>{$('#mtoast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#mtoast').textContent='',5000)};
+function exportMidi(){const tk=24,ms2t=ms=>ms/1000*st.bpm/60*96,sw=(st.sw/50-1)*tk,V={x:112,m:80,g:45},dr=[],bs=[];
+ ROWS.forEach(r=>{st.rows[r.id].forEach((v,i)=>{if(!v||v==='.')return;const t=i*tk+(i%2&&!st.straight.includes(r.id)?sw:0)+ms2t(st.nudge[r.id]||0);
+  if(r.p){let nx=32;for(let k=i+1;k<32;k++)if(st.rows[r.id][k]){nx=k;break}bs.push({t,d:Math.min(nx-i,8)*tk*.95,n:bm(v.o),v:100});return}
+  const n=PAD[r.id];if(VEL[v])dr.push({t,d:tk/2,n,v:V[v]});else if(v==='2'){dr.push({t,d:tk/2,n,v:105});dr.push({t:t+tk/2,d:tk/2,n,v:80})}else if(v==='3'){for(let k=0;k<3;k++)dr.push({t:t+k*2*tk/3,d:tk/2,n,v:100-k*12})}})});
+ const base=MX.slug(grp.name+'-'+grp.v[vi].n)+'-'+st.bpm+'bpm',files=[{name:base+'-drums.mid',data:MX.file(st.bpm,[MX.track('drums',dr)])}];
+ if(bs.length)files.push({name:base+'-bass.mid',data:MX.file(st.bpm,[MX.track('bass',bs)])});MX.save(base+'-midi.zip',files,say)}
+$('#midi').addEventListener('click',exportMidi);
+setGroup(G[3]);
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
