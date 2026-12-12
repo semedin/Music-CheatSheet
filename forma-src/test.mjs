@@ -2,21 +2,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
-const {OT, compose, scene, scenes, styles, midi, patches} = vm.runInNewContext(
-  source('../arp-src/theory.js') + '\n' + source('music.js') +
-  '\n;({OT,compose,scene,scenes,styles,midi,patches})', {TextEncoder});
+const {OT, compose, scene, scenes, styles, midi, patches, arrange, arc, suggest} = vm.runInNewContext(
+  source('../arp-src/theory.js') + '\n' + source('music.js') + '\n'+source('arrange.js')+
+  '\n;({OT,compose,scene,scenes,styles,midi,patches,arrange,arc,suggest})', {TextEncoder,structuredClone});
 
 for (const [i] of scenes.entries()) {
   const idea=scene(i);
-  const {tracks}=compose(idea);
-  assert.deepEqual(tracks,compose(idea).tracks);
+  const {tracks,beats}=arrange(idea,compose(idea));
+  assert.deepEqual(tracks,arrange(idea,compose(idea)).tracks);
   const file=OT.readMidi(midi(idea,tracks));
   assert.equal(file.tracks.length,6);
   assert.ok(Math.abs(file.bpm-idea.bpm)<.001);
   for (const [j,track] of tracks.entries()){
     const parsed=file.tracks[j+1];
     assert.equal(parsed.name,track.name);
-    assert.equal(parsed.beats,16);
+    assert.equal(parsed.beats,beats,idea.name+' '+track.name+' '+track.notes.length+' '+parsed.notes.length);
     assert.equal(parsed.drums,j===3);
     assert.equal(parsed.notes.length,track.notes.length);
     assert.ok(patches[j][idea.tracks[j].patch]);
@@ -30,7 +30,7 @@ let count=0;
 for(const [style,g] of styles.entries()){
   for(let key=0;key<12;key++)for(const major of [false,true])for(const y of [.04,.62,.96]){
     const s={...scene(0),style,bpm:g.bpm,key,major,x:1-y,y,swing:major?68:50,drift:true};
-    s.tracks.forEach((t,i)=>{t.patch=g.sounds[i];t.seed+=key});
+    s.tracks.forEach((t,i)=>{t.patch=g.sounds[i];t.seed+=key;t.dark=[3,7,9,10].includes(style)});
     const {tracks,chords}=compose(s);
     for(const [i,t] of tracks.entries()){
       assert.ok(t.notes.length);
@@ -66,3 +66,33 @@ assert.equal(bass.length,20);
 assert.equal(bass[0].n,26);
 for(const hit of bass)assert.ok(tapped.tracks[2].taps.includes(hit.step%16));
 assert.notEqual(bass[0].n,bass[10].n);
+
+for(const bars of [4,16,32,64]){
+  for(let take=0;take<10;take++){
+    const idea={...scene(take+6),form:arc(take,bars),take};
+    const song=arrange(idea,compose(idea));
+    assert.equal(song.beats,4*bars);
+    for(const track of song.tracks){
+      for(const n of track.notes){
+        assert.ok(n.d>0&&n.t>=0&&n.t+n.d<=song.beats+.00001);
+        assert.ok(n.v>0&&n.v<128);
+      }
+    }
+  }
+}
+const voice=scene(15);
+voice.vocal={id:'local',bars:2,offset:0};
+const intro=arrange(voice,compose(voice));
+assert.equal(intro.tracks[4].notes[1].t,8);
+assert.equal(intro.tracks[3].notes[0].t,28);
+const house=scene(16);
+const cut=arrange(house,compose(house));
+assert.ok(!cut.tracks[2].notes.some(n=>n.t>16&&n.t<39.95));
+assert.ok(cut.tracks[3].notes.some(n=>n.t===40&&n.n===36));
+const idea=scene(10);
+idea.tracks[2].lock={style:9,x:idea.x,y:idea.y};
+const alt=suggest(idea,1,6).state;
+assert.equal(JSON.stringify(alt.tracks[2]),JSON.stringify(idea.tracks[2]));
+assert.equal(alt.tracks[3].style,10);
+assert.equal(idea.tracks[3].style,undefined);
+console.log('Verified 40 arrangements, vocal triggers, drop timing and suggestion locks.');

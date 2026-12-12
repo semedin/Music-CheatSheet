@@ -50,7 +50,57 @@ function store(key,obj){
   catch{notify('Local storage unavailable. Export to keep this idea.');return false;}
 }
 let state=read('session',initial()), library=read('library',[]), score=compose(state);
+let song=arrange(state,score), events=[], lastSection=-1, lastPage=-1;
 const past=[],future=[];
+let auditioning=false;
+$('pair').onclick=()=>{
+  const base=clone(state), running=playing, originBeat=current();
+  let selected=null, bank=0;
+  auditioning=true;
+  modal('Try combinations',`
+    <p>Compare 32-bar arrangements in your key at ${base.bpm} BPM. Locked and hand-edited parts keep their source notes.</p>
+    <div id="variants"></div>
+    <div class="saved"><button class="btn" id="original">Original</button><button class="btn" id="more">More ideas</button></div>
+    <button class="btn lime" id="keep" disabled>Keep this take</button>`);
+  const preview=(idea,at)=>{
+    state=clone(idea);render();jump(at);
+    if(!playing)toggle();
+  };
+  function present(){
+    const list=$('variants');
+    list.replaceChildren();
+    selected=null;$('keep').disabled=true;
+    for(let k=0;k<3;k++){
+      const pick=suggest(base,bank*3+k,(base.take??0)+bank);
+      const row=document.createElement('button');
+      row.innerHTML=glyph('play')+'<span><strong>'+pick.name+'</strong><br>'+pick.description+
+        '<br><small>Replaces '+(pick.changed.join(', ')||'arrangement only')+'</small></span>';
+      row.onclick=()=>{
+        selected=pick.state;
+        [...list.children].forEach(el=>el.classList.toggle('chosen',el===row));
+        $('keep').disabled=false;
+        preview(selected,0);
+      };
+      list.append(row);
+    }
+  }
+  $('more').onclick=()=>{bank++;present()};
+  $('original').onclick=()=>{present();preview(base,0)};
+  $('modal').onclose=()=>{
+    $('modal').onclose=null;
+    auditioning=false;
+    state=base;
+    if(!running)$('stop').click();
+    render();jump(originBeat);
+  };
+  $('keep').onclick=()=>{
+    $('modal').onclose=null;
+    auditioning=false;
+    state=base;
+    remember();state=selected;render();$('modal').close();
+  };
+  present();
+};
 function remember(){
   past.push(clone(state)); if(past.length>80)past.shift();
   future.length=0;
@@ -68,18 +118,19 @@ $('redo').onclick=()=>travel(future,past);
 // Schedule on the audio clock. Tempo and seek changes re-anchor the phase.
 let ctx,graph,timer,playing=false,origin=0,beat=0,unit=0,next=0;
 function current(){
-  return playing?((ctx.currentTime-origin)/unit+16)%16:beat;
+  return playing?Math.max(0,(ctx.currentTime-origin)/unit)%song.beats:beat;
 }
 function schedule(){
   const now=ctx.currentTime;
   while(origin+next*unit/4<now+.115){
     const t=origin+next*unit/4;
     if(t>=now-.035){
-      score.tracks.forEach(({notes},i)=>{
-        if(state.tracks[i].mute)return;
-        for(const n of notes) if(n.step===next%64)
-          graph.hit(i,n,Math.max(now,t+(n.t-n.step/4)*unit),n.d*unit,state.tracks[i].patch);
-      });
+      for(const {n,i} of events[next%events.length]){
+        if(state.tracks[i].mute)continue;
+        const at=Math.max(now,t+(n.t-n.step/4)*unit);
+        if(i===3&&n.n===36)graph.duck(at,state.pump??80);
+        graph.hit(i,n,at,n.d*unit,state.tracks[i].patch,state.drive??60);
+      }
     }
     next++;
   }
@@ -103,7 +154,7 @@ function start(at){
 }
 async function toggle(){
   if(playing){
-    beat=Math.round(current()*4)%64/4;playing=false;silence();transport();return;
+    beat=Math.round(current()*4)%events.length/4;playing=false;silence();transport();return;
   }
   ctx ||= new AudioContext();
   await ctx.resume();
@@ -117,7 +168,7 @@ function jump(at){
 $('play').onclick=toggle;
 $('restart').onclick=()=>jump(0);
 $('stop').onclick=()=>{playing=false;silence();jump(0)};
-$('seek').onclick=e=>jump(clamp(Math.floor((e.clientX-$('seek').getBoundingClientRect().left)/$('seek').clientWidth*64),0,63)/4);
+$('seek').onclick=e=>jump(clamp(Math.floor((e.clientX-$('seek').getBoundingClientRect().left)/$('seek').clientWidth*events.length),0,events.length-1)/4);
 function transport(){
   $('play').innerHTML=glyph(playing?'pause':'play');
   $('play').setAttribute('aria-label',playing?'Pause':'Play');
@@ -126,9 +177,17 @@ function transport(){
 function tick(force=false){
   const t=current(), step=Math.floor(t*4);
   $('time').textContent=[Math.floor(step/16)+1,Math.floor(step%16/4)+1,step%4+1].join('.');
-  $('cursor').style.left=$('line').style.left=(t/16*100)+'%';
+  $('cursor').style.left=t/song.beats*100+'%';
+  $('line').style.left=t%16/16*100+'%';
   $('line').hidden=!playing&&!beat;
-  if(force||playing)waveform($('wave'),score.tracks,t/16);
+  const page=Math.floor(t/16);
+  if(force||lastPage!==page){lastPage=page;drawPage(page)}
+  const section=song.markers.findLastIndex(m=>m.t<=t);
+  if(force||section!==lastSection){
+    lastSection=section;
+    [...$('sections').children].forEach((el,k)=>el.classList.toggle('current',k===section));
+  }
+  if(force||playing)waveform($('wave'),song.tracks,t/song.beats,song.beats);
   const p=position(state,t*4);
   $('cross').style.left=p.x*100+'%';$('cross').style.top=(1-p.y)*100+'%';
 }
@@ -159,14 +218,15 @@ const setKey=picker('key',['minor','major'].flatMap(mode=>keys.map(n=>n+' '+mode
 const random=n=>Math.floor(Math.random()*n);
 function reroll(i){
   const t=state.tracks[i];
-  if(t.lock)return;
+  if(t.lock||i===4&&state.vocal)return;
   // Avoid rerolls with an identical rhythm and pitch sequence.
   const signature=()=>compose(state).tracks[i].notes.map(n=>n.step+':'+n.n).join(',');
   const previous=signature();
   t.edits={};t.taps=null;
   t.seed+=1+random(29);
   if(i===0&&!state.tracks.filter((_,j)=>j!==0&&j!==3).some(t=>t.lock || Object.keys(t.edits).length)){
-    const choices=progressions.filter(p=>String(p)!==String(state.degrees));
+    const bank=t.dark?(state.style===3?[[0,0,5,5],[0,0,3,5],[0,0,0,6]]:[[0,0,0,0],[0,0,0,0],[0,0,0,5],[0,0,0,0]]):progressions;
+    const choices=bank.filter(p=>String(p)!==String(state.degrees));
     state.degrees=[...choices[random(choices.length)]];
   }
   for(let tries=0; tries<10 && signature()===previous; tries++) t.seed++;
@@ -178,6 +238,7 @@ function generate(){
     const b=['Echo','Drift','Pulse','Mirage','Circuit','Transit','Bloom','Signal','Drive','Light','Current','Tide','Motion','Hours','Rain','Heat'];
     state.name=a[random(a.length)]+' '+b[random(b.length)];
     for(const i of [1,2,3,4,0])reroll(i);
+    if(state.form?.length)state.take=random(100000);
   });
 }
 $('generate').onclick=generate;
@@ -185,7 +246,13 @@ $('style').onchange=e=>change(()=>{
   state.style=+e.target.value;
   const g=styles[state.style];
   state.bpm=g.bpm;state.swing=g.swing;
-  state.tracks.forEach((t,i)=>{if(!t.lock)t.patch=g.sounds[i]});
+  const dark=[3,7,9,10].includes(state.style);
+  if(dark&&!state.tracks.some(t=>t.lock||Object.keys(t.edits).length)){
+    state.degrees=state.style===3?[0,0,5,5]:[0,0,0,0];
+  }
+  state.tracks.forEach((t,i)=>{
+    if(!t.lock){t.patch=g.sounds[i];t.dark=dark;delete t.style}
+  });
 });
 $('key').onchange=e=>change(()=>{
   const key=+e.target.value%12,major=+e.target.value>=12;
@@ -206,7 +273,7 @@ function slider(id){
   el.style.setProperty('--value',(el.value-el.min)/(el.max-el.min)*100+'%');
   if($(id+'Value'))$(id+'Value').textContent=el.value+'%';
 }
-for(const id of ['swing','space']){
+for(const id of ['swing','space','drive','pump']){
   let moving=false;
   $(id).oninput=e=>{
     if(!moving)remember();moving=true;
@@ -237,7 +304,7 @@ $('pad').onkeydown=e=>{
 };
 function sequence(){
   const bank=harmony(state);
-  $('sequence').innerHTML='<div class="row ruler"><small>4 bars</small><div class="bars">'+state.degrees.map((d,b)=>
+  $('sequence').innerHTML='<div class="row ruler"><small id="range">Bars 1–4</small><div class="bars">'+state.degrees.map((d,b)=>
     '<label><small>'+(b+1)+'</small>'+bank[d].name+glyph('down')+'<select aria-label="Chord '+(b+1)+'" id="ch'+b+'">'+options(bank.map(c=>c.name),d)+'</select></label>'
   ).join('')+'</div></div>'+parts.map((part,i)=>{
     const t=state.tracks[i];
@@ -253,29 +320,77 @@ function sequence(){
   state.tracks.forEach((t,i)=>{
     $('mute'+i).onclick=()=>change(()=>t.mute=!t.mute);
     $('lock'+i).onclick=()=>change(()=>{
-      const {x,y,drift,style}=state;t.lock=t.lock?null:{x,y,drift,style,attacks:score.tracks[1].notes.map(n=>n.step)};
+      const {x,y,drift}=state,style=t.style??state.style;t.lock=t.lock?null:{x,y,drift,style,attacks:score.tracks[1].notes.map(n=>n.step)};
     });
     $('new'+i).onclick=()=>change(()=>reroll(i));
     $('patch'+i).onchange=e=>change(()=>t.patch=+e.target.value);
     $('roll'+i).onclick=()=>editor(i);
+    if(i===4&&state.vocal){
+      const label=$('patch4').parentElement;
+      label.textContent=localVoices.has(state.vocal.id)?'Local clip':'Reload clip';
+      label.onclick=()=>$('clip').click();
+      $('roll4').onclick=()=>$('clip').click();
+      $('new4').disabled=true;
+    }
   });
 }
-function refresh(){
-  score=compose(state);
-  score.tracks.forEach(({notes},i)=>{
+function drawPage(page){
+  song.tracks.forEach((track,i)=>{
+    const notes=track.notes.filter(n=>Math.floor(n.step/64)===page);
     const pitches=notes.map(n=>n.n);
     const lo=Math.min(...pitches),hi=Math.max(...pitches);
     $('roll'+i).innerHTML=notes.map(n=>{
       const y=i===3?[36,37,38,42,46].indexOf(n.n)/4:(hi===lo?.5:(n.n-lo)/(hi-lo));
-      return '<b style="left:calc('+n.t*6.25+'% + 1px);width:calc('+n.d*6.25+'% - 1px);height:'+(i===0?5:6)+'px;bottom:'+(18+y*59)+'%;opacity:'+Math.min(1,n.v/99+.13)+'"></b>';
+      return '<b style="left:calc('+(n.t-page*16)*6.25+'% + 1px);width:calc('+n.d*6.25+'% - 1px);height:'+(i===0?5:6)+'px;bottom:'+(18+y*59)+'%;opacity:'+Math.min(1,n.v/99+.13)+'"></b>';
     }).join('');
+  });
+  $('range').textContent='Bars '+(page*4+1)+'–'+(page*4+4);
+  document.querySelectorAll('.bars small').forEach((el,k)=>el.textContent=page*4+k+1);
+}
+function refresh(){
+  score=compose(state);
+  song=arrange(state,score);
+  events=Array.from({length:song.beats*4},()=>[]);
+  song.tracks.forEach(({notes},i)=>{
+    for(const n of notes)events[n.step].push({n,i});
     if(graph)graph.channels[i].gain.setTargetAtTime(state.tracks[i].mute?0:(state.tracks[i].level??100)/100,ctx.currentTime,.01);
   });
   if(graph) graph.room.gain.setTargetAtTime(state.space/140,ctx.currentTime,.02);
   tick(true);
 }
+function arrangementUI(){
+  const bars=beatsOf(state)/4;
+  $('duration').textContent=bars+' bars';
+  $('length').innerHTML=[4,16,32,64].map(count=>'<option value="'+count+'" '+(bars===count?'selected':'')+'>'+(count===4?'4-bar loop':count+' bars')+'</option>').join('');
+  $('reshape').disabled=bars===4;
+  let start=0;
+  $('sections').replaceChildren();
+  (state.form??[]).forEach(([role,size],index)=>{
+    const from=start;
+    start+=size;
+    const el=document.createElement('div');
+    el.className='section';
+    el.dataset.role=role;
+    el.style.flexGrow=size;
+    el.innerHTML='<button class="jump" title="Play from bar '+(from+1)+'">'+(from+1)+'–'+start+glyph('play')+'</button>'+
+      '<select aria-label="Section from bar '+(from+1)+'">'+options(roles,roles.indexOf(role))+'</select>';
+    el.querySelector('button').onclick=()=>{jump(from*4);if(!playing)toggle()};
+    el.querySelector('select').onchange=e=>change(()=>state.form[index][0]=roles[+e.target.value]);
+    $('sections').append(el);
+  });
+}
+$('length').onchange=e=>change(()=>state.form=arc(state.take??0,+e.target.value));
+$('reshape').onclick=()=>change(()=>{
+  const previous=JSON.stringify(state.form);
+  do{
+    state.take=random(100000);
+    state.form=arc(state.take,beatsOf(state)/4);
+  }while(previous===JSON.stringify(state.form));
+});
 function render(){
   $('name').textContent=state.name;
+  for(const btn of document.querySelectorAll('[data-preset]'))btn.classList.toggle('current',btn.dataset.preset===state.name);
+  $('clip').textContent=state.vocal?(localVoices.has(state.vocal.id)?'Vocal clip':'Reload vocal'):'Vocal';
   $('save').classList.toggle('on',library.some(entry=>JSON.stringify(entry)===JSON.stringify(state)));
   $('count').textContent=library.length||'';
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
@@ -283,10 +398,16 @@ function render(){
   $('tempo').value=state.bpm;
   $('drift').classList.toggle('on',state.drift);
   $('drift').setAttribute('aria-pressed',state.drift);
-  for(const id of ['swing','space']){$(id).value=state[id];slider(id)}
+  const macros=state.tracks[2].patch>=7;
+  document.querySelector('.feel').classList.toggle('expanded',macros);
+  document.querySelectorAll('.bassControl').forEach(el=>el.hidden=!macros);
+  for(const id of ['swing','space','drive','pump']){$(id).value=state[id]??(id==='drive'?60:80);slider(id)}
+  const resized=beatsOf(state)!==song.beats;
+  if(resized)beat=0;
+  arrangementUI();
   sequence();refresh();landscape($('art'),state.x,state.y);
-  if(playing&&unit!==60/state.bpm)start(Math.round(current()*4)%64/4);
-  store('session',state);
+  if(playing&&(resized||unit!==60/state.bpm))start(resized?0:Math.round(current()*4)%events.length/4);
+  if(!auditioning)store('session',state);
 }
 function modal(title,html,wide=false){
   $('modalTitle').textContent=title;
@@ -325,9 +446,61 @@ $('saves').onclick=saved;
 $('studio').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 $('help').onclick=()=>modal('How to play',`
 <p><strong>Press Space.</strong> Drag the white dot up for more movement or right for brighter timbres and higher voicings. Drift traces one orbit every four bars.</p>
+<p><strong>Arrange.</strong> Choose a length and select each section’s role. Click its bar numbers to listen from there. Reshape changes the arc. Lanes show the current four bars. Edits change the source phrase everywhere.</p>
+<p><strong>Low end.</strong> Undercut, Cavern and Roller add Drive for harmonics and Duck for how much space the bass leaves for the kick.</p>
 <p><strong>Shape a phrase.</strong> Click any note lane to edit it or mix its volume. Draw melody follows your contour and snaps to the key. Choose a chord above a bar to reharmonize the generated parts.</p>
 <p><strong>Keep the good bits.</strong> Click an instrument icon to mute. A lock protects that part from the pad, style patterns and regeneration. Key, chords and swing still apply to the ensemble. Locking the melody, voice or bass also holds the chord progression during generation.</p>
 <p><strong>Collect takes.</strong> Click the title to rename. Bookmark snapshots in this browser and recall them from Saved. Export files before clearing browser storage.</p>`);
+$('clip').onclick=()=>{
+  modal('Vocal phrase',`
+    <p id="voiceDesc"></p>
+    <input id="voiceFile" aria-label="Local vocal audio" type="file" accept="audio/*">
+    <label>Start in seconds <input id="trim" type="number" step=".01" min="0" value="0"></label>
+    <label>Repeat every <select id="interval"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option></select></label>
+    <p id="clipLength"></p>
+    <div class="saved"><button class="btn" id="removeClip">Use synth</button><button class="btn lime" id="useClip">Apply</button></div>
+    <p>Audio stays in this tab. Reload the file after reopening a saved idea. WAV includes the sample. MIDI triggers C3 (60) for your sampler.</p>`);
+  let buffer=state.vocal&&localVoices.get(state.vocal.id);
+  let name=state.vocal?.name;
+  $('voiceDesc').textContent=name?(buffer?name:'Reload '+name):'Choose a dry phrase you have permission to use. It replaces the Voice synth.';
+  $('trim').value=state.vocal?.offset??0;
+  $('interval').value=state.vocal?.bars??2;
+  const update=()=>{
+    const secs=+$('interval').value*240/state.bpm;
+    $('clipLength').textContent='Plays up to '+secs.toFixed(2)+' s at original speed. Longer phrases are trimmed.';
+    $('useClip').disabled=!buffer||+$('trim').value<0||+$('trim').value>=buffer.duration;
+  };
+  $('trim').oninput=$('interval').onchange=update;
+  $('voiceFile').onchange=async e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    buffer=null;update();
+    const desc=$('voiceDesc');
+    desc.textContent='Decoding…';
+    try{
+      if(file.size>32*1024*1024)throw Error('Use a phrase under 32 MB.');
+      ctx ||= new AudioContext();
+      buffer=await ctx.decodeAudioData(await file.arrayBuffer());
+      if(desc!==$('voiceDesc'))return;
+      name=file.name;
+      desc.textContent=name+' · '+buffer.duration.toFixed(2)+' s';
+      update();
+    }catch(error){desc.textContent=error.message}
+  };
+  $('useClip').onclick=()=>{
+    const id=crypto.randomUUID();
+    localVoices.set(id,buffer);
+    change(()=>{
+      state.vocal={id,name,bars:+$('interval').value,offset:+$('trim').value};
+      state.tracks[4].mute=false;
+    });
+    $('modal').close();jump(0);if(!playing)toggle();
+  };
+  $('removeClip').onclick=()=>{
+    change(()=>delete state.vocal);$('modal').close();jump(0);
+  };
+  update();
+};
 function editor(i,draw=false){
   modal(draw?'Draw melody':'Edit '+parts[i].toLowerCase(),
     '<p>'+(draw?'Drag to trace a line. Each new stroke starts a note. Leave space between strokes for rests.':'Tap a cell to toggle a note. Changes snap to the grid. Drag across cells to paint.')+'</p>'+
@@ -453,16 +626,17 @@ $('tap').onclick=()=>{
   show();
 };
 $('export').onclick=()=>{
+  if(state.vocal&&!localVoices.has(state.vocal.id))return $('clip').click();
   modal('Export to Ableton',`
-    <p>Four bars at ${state.bpm} BPM. Unzip and drag the individual clips onto separate tracks in Live. Load instruments for MIDI and a GM-mapped Drum Rack for drums.</p>
+    <p>${song.beats/4} bars at ${state.bpm} BPM. Unzip and drag the individual clips onto separate tracks in Live. Load instruments for MIDI and a GM-mapped Drum Rack for drums.</p>
     <button class="btn lime" id="pack">MIDI clips · ZIP</button>
     <button class="btn" id="multi">Multitrack MIDI</button>
     <button class="btn" id="mix">Stereo loop · WAV</button>
     <button class="btn" id="stems">Audio stems · ZIP</button>
     <p id="status">The stereo loop follows track mutes. Other exports include all five parts. Audio is 44.1 kHz, 16-bit stereo.</p>`);
   for(const id of ['pack','multi','mix','stems']) $(id).onclick=async()=>{
-    const s=clone(state), {tracks}=compose(s);
-    const base=s.name.replace(/[^\w -]/g,'').trim()+' '+s.bpm+'bpm '+keys[s.key]+(s.major?'maj':'min');
+    const s=clone(state), {tracks}=arrange(s,compose(s));
+    const base=s.name.replace(/[^\w -]/g,'').trim()+' '+s.bpm+'bpm '+keys[s.key]+(s.major?'maj':'min')+(s.form?.length?' '+beatsOf(s)/4+'bars':'');
     const status=$('status');
     const buttons=$('content').querySelectorAll('button');
     buttons.forEach(b=>b.disabled=true);
@@ -503,19 +677,51 @@ window.addEventListener('keydown',e=>{
 new ResizeObserver(()=>{landscape($('art'),state.x,state.y);tick(true)}).observe($('pad'));
 render();slider('volume');transport();animate();
 
-scenes.forEach(([name,style,key,bpm,,,,,,description],idx)=>{
+const families=[
+  ['Hypnotic techno',[9]],['Peak techno',[7]],['Melodic techno',[3]],
+  ['Tech house',[10]],['Deep & Afro house',[0,5]],['Garage & breaks',[1,6]],
+  ['Hip-hop & trap',[2,4,8]]
+];
+function presetCard(idx){
+  const [name,style,key,bpm,,,,,,description]=scenes[idx];
   const button=document.createElement('button');
-  const cover=['#a3ffbd','#ff824f','#c6b0ff','#73d8ff','#f2a4d5','#ffda86','#b8a4ff','#97efd7','#ffd096','#bcfa6d'][idx];
+  const cover=['#a3ffbd','#ff824f','#c6b0ff','#73d8ff','#f2a4d5','#ffda86','#b8a4ff','#97efd7','#ffd096','#bcfa6d','#90a1ac','#e77754','#8894b5','#8ac3b0','#d67171','#76b2f6','#bdf88d'][idx]??'hsl('+idx*137%360+' 69% 71%)';
   let art='<svg viewBox="0 0 64 64" style="background:'+cover+'">';
   for(let k=0;k<23;k++){
     const a=idx*47+k*2;
     art+='<ellipse cx="32" cy="32" rx="'+(k+5)+'" ry="'+(k*1.5+13)+'" transform="rotate('+a+' 28 20)" fill="none" stroke="#18181c" stroke-width="1.3"/>';
   }
-  button.innerHTML=art+'</svg><span>'+name+'<small>'+description+' · '+bpm+' BPM</small></span>';
+  const idea=scene(idx);
+  button.dataset.preset=name;
+  button.classList.toggle('current',state.name===name);
+  const genre=[0,5,1,6,2,4,8].includes(style)?styles[style].name+' · ':'';
+  button.innerHTML=art+'</svg><span>'+name+'<small>'+genre+description+'</small><small>'+bpm+' BPM · '+keys[key]+(idea.major?' major':' minor')+' · '+beatsOf(idea)/4+' bars</small></span>';
   button.onclick=()=>{
     change(()=>state=scene(idx)); jump(0);
     if(!playing)toggle();
     window.scrollTo({top:0,behavior:'smooth'});
   };
-  $('scenes').append(button);
-});
+  return button;
+}
+function browse(filter){
+  $('scenes').replaceChildren();
+  let total=0;
+  for(const [name,styles] of families){
+    if(filter!=='All'&&filter!==name)continue;
+    const ids=scenes.map((_,i)=>i).filter(i=>styles.includes(scenes[i][1]));
+    ids.sort((a,b)=>Number(a<10)-Number(b<10));
+    total+=ids.length;
+    const title=document.createElement('h3');
+    title.textContent=name;
+    $('scenes').append(title,...ids.map(presetCard));
+  }
+  $('total').textContent=total+' presets';
+  for(const button of $('filters').children)button.setAttribute('aria-pressed',button.textContent===filter);
+}
+for(const label of ['All',...families.map(f=>f[0])]){
+  const button=document.createElement('button');
+  button.textContent=label;
+  button.onclick=()=>browse(label);
+  $('filters').append(button);
+}
+browse('All');

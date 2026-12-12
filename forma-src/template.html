@@ -28,23 +28,36 @@
 <span class="north">Energetic</span><span class="west">Dark</span><span class="east">Bright</span><span class="south">Mellow</span>
 </div>
 <div class="feel">
+<label class="bassControl">Drive <output id="driveValue"></output><input id="drive" type="range" min="0" max="100"></label>
+<label class="bassControl">Duck <output id="pumpValue"></output><input id="pump" type="range" min="0" max="100"></label>
 <label>Swing <output id="swingValue"></output><input id="swing" type="range" min="50" max="68"></label>
 <label>Reverb <output id="spaceValue"></output><input id="space" type="range" min="0" max="100"></label>
 </div>
 </section>
 <section class="panel sequence">
-<div class="head"><h2><i data-i="layers"></i>Sequence</h2><div class="actions"><button class="mini outline" id="tap"><i data-i="Bass"></i>Tap bass</button><button class="mini outline" id="draw"><i data-i="pen"></i>Draw melody</button></div></div>
+<div class="head"><h2><i data-i="layers"></i>Sequence</h2><div class="actions"><button class="mini outline" id="clip">Vocal</button><button class="mini outline" id="tap"><i data-i="Bass"></i>Tap bass</button><button class="mini outline" id="draw"><i data-i="pen"></i>Draw melody</button></div></div>
 <div id="sequence"></div>
 </section>
 </div>
+<section class="panel arrangement">
+<div class="arrHead">
+<h2><i data-i="sliders"></i>Arrangement</h2>
+<div class="actions">
+<button class="mini outline" id="pair">Try combinations</button>
+<label class="mini outline length"><select id="length" aria-label="Arrangement length"></select><i data-i="down"></i></label>
+<button class="mini outline" id="reshape" title="Reshape this arrangement"><i data-i="refresh"></i>Reshape</button>
+</div></div>
+<div id="sections"></div>
+</section>
 <section class="panel transport">
 <div class="controls"><button id="restart" title="Return to start"><i data-i="start"></i></button><button id="play" aria-label="Play" title="Play or pause (Space)"></button><button id="stop" title="Stop"><i data-i="stop"></i></button></div>
-<div class="readout"><strong id="time">1.1.1</strong><small>4 bars</small></div>
+<div class="readout"><strong id="time">1.1.1</strong><small id="duration"></small></div>
 <div class="timeline" id="seek" title="Seek"><canvas id="wave"></canvas><div id="cursor"></div></div>
 <div class="volume"><button id="volumeToggle" title="Mute output"><i data-i="volume"></i></button><input id="volume" min="0" max="100" aria-label="Monitor volume" type="range" value="75"></div>
 </section>
-<div class="bottom"><div class="shortcuts"><kbd>Space</kbd> Play / pause <kbd>N</kbd> New idea <kbd>S</kbd> Save</div><button id="help"><i data-i="help"></i>How to play</button></div>
-<section class="scenes"><h2>Starting points</h2><div id="scenes"></div></section>
+<div class="bottom"><div class="shortcuts"><kbd>Space</kbd> Play / pause <kbd>N</kbd> New idea <kbd>S</kbd> Save</div><a class="toPresets" href="#presets">Browse presets ↓</a><button id="help"><i data-i="help"></i>How to play</button></div>
+<section class="scenes" id="presets"><div class="shelfTitle"><h2>Starting points</h2><small id="total"></small></div>
+<div id="filters" aria-label="Filter by genre"></div><div id="scenes"></div></section>
 </main>
 <footer><details><summary>Fieldwork tools</summary>/*NAV*/</details></footer>
 <dialog id="modal"><div class="head"><h2 id="modalTitle"></h2><button id="close" title="Close"><i data-i="close"></i></button></div><div id="content"></div></dialog>
@@ -52,6 +65,8 @@
 <script>
 /*THEORY*/
 /*MUSIC*/
+/*ARRANGE*/
+/*TECHNO*/
 /*SOUND*/
 /*ART*/
 /*APP*/

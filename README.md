@@ -7,7 +7,12 @@ synthesis. There is no server, account, install or package manager.
 
 ## Forma
 
-Open [Forma](index.html) and press Space. The studio works offline. Pick a starting point below the transport to hear a new four-bar loop. **Pressure Drop** starts with drums and bass, **Ghost Choir** features a synthesized vocal response, and **Undertow** pairs pitched rumble with a chant at 142 BPM.
+Open [Forma](index.html) and press Space. The studio works offline. Browse 36 starting points across seven genre groups below the transport. **Black Current** pairs a repeating low riff with pitched rumble. **Afterimage** opens with an airy voice texture before the drums enter. **Cut Loose** takes out the low end for six bars, then drops into tech house. **Pressure Drop** keeps the original four-bar kick and bass.
+
+- Pick a 4-bar loop or a 16, 32 or 64-bar arrangement. The lanes follow the playing page. Note and chord edits change the four-bar source phrase. The arrangement varies the accents, entries, omissions and tone. Click the bar numbers to jump and the section name to change its role. Reshape changes the sequence of sections.
+- Try combinations auditions three takes at a time at the current tempo and key. More ideas offers the next set. Choose Keep this take or close to restore the previous one. Locks and manual notes protect the source parts. The arrangement can still bring parts in and out.
+- Select Undercut, Cavern or Roller for the bass to use Drive and Duck. Drive adds upper harmonics. Duck moves the bass out of the way of each kick.
+- Vocal lets you substitute a local audio phrase for the synthesized Voice. Choose a start time and a one-, two- or four-bar repeat. Playback uses the file’s original speed. Use a tempo-matched clip. The audio stays in this tab, so reload it when reopening a saved idea. Export WAV to preserve the sound or load the trimmed phrase on MIDI note 60 in your own sampler.
 
 - Drag the morph pad upward for busier rhythms and to the right for brighter timbres and higher voicings. Drift moves around the pad once per loop.
 - Click an instrument icon to mute. Click its sound name to change patches. Select a chord above a bar to change its harmony. Click the notes to edit a part or mix its level. Draw melody replaces the lead with a contour snapped to the key. Tap bass records a one-bar rhythm that follows the chords. Try Knock Code for a pitched, percussive bass sound.
