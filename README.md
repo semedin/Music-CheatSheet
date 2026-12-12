@@ -5,11 +5,23 @@ MIDI-writing studios, playable sound and drum labs, and field guides that measur
 argue. Every page is **one self-contained `.html` file** with its own styles, data and Web Audio
 synthesis. There is no server, account, install or package manager.
 
+## Forma
+
+Open [Forma](index.html) and press Space. The studio works offline. Pick a starting point below the transport to hear a new four-bar loop. **Pressure Drop** starts with drums and bass, **Ghost Choir** features a synthesized vocal response, and **Undertow** pairs pitched rumble with a chant at 142 BPM.
+
+- Drag the morph pad upward for busier rhythms and to the right for brighter timbres and higher voicings. Drift moves around the pad once per loop.
+- Click an instrument icon to mute. Click its sound name to change patches. Select a chord above a bar to change its harmony. Click the notes to edit a part or mix its level. Draw melody replaces the lead with a contour snapped to the key. Tap bass records a one-bar rhythm that follows the chords. Try Knock Code for a pitched, percussive bass sound.
+- Lock parts you want to keep, then press N to regenerate the others. Locks hold the pattern and pad settings. Key, chord and swing changes still affect the group. Manual note edits remain at the entered pitches during chord changes. Regenerating a part clears its edits.
+- Click the title to rename and press S to save a snapshot in this browser. Undo also restores the idea you had before loading a starting point.
+- In Export, choose MIDI clips for separate editable parts, multitrack MIDI for one file, WAV for the audible mix, or stems for the synthesized parts including effects. MIDI carries the timing and velocities. Use your own instruments and a GM-mapped Drum Rack in Live. Set Live to the indicated tempo, unzip the pack and drag clips onto separate tracks at the same bar. The five individual parts include muted lanes. The mix follows the mute buttons. Stems pass through dynamics separately and may sum differently from the full mix.
+
+The studio uses original Web Audio synthesis, including wordless modeled vowels. No reference recordings are required. The original searchable collection is under [Library](library.html).
+
 ## Quick start
 
 1. Keep every file in **one folder**. Pages link to each other by file name.
-2. Open **[`index.html`](index.html)**, the home page. It lists every page, the notes and the MIDI packs, with search (<kbd>/</kbd>).
-3. Every page has the same top bar: **Home · Motif Studio · Breeder · Arps · Pocket · Basslines · Tech House · V2 Studio · Trance · X-Ray · Blueprint · Transplant · Outside · Hip hop · Drums · Rumble · Sound design · Field guides**.
+2. Open **[Library](library.html)** from the studio. It lists every page, the notes and the MIDI packs, with search (<kbd>/</kbd>).
+3. The library and tools share a navigation bar. In Forma it is under Fieldwork tools at the bottom. **Home · Motif Studio · Breeder · Arps · Pocket · Basslines · Tech House · V2 Studio · Trance · X-Ray · Blueprint · Transplant · Outside · Hip hop · Drums · Rumble · Sound design · Field guides**.
 
 Use headphones or monitors: several labs work below 150 Hz, where laptop speakers are silent.
 
@@ -84,20 +96,21 @@ The original V1 index, with its "I have a problem" table and reading paths, is
 ## How the folder fits together
 
 ```
-index.html              ← home page, generated from site/catalog.mjs
+index.html              ← Forma studio, generated from forma-src/ and arp-src/theory.js
+library.html            ← searchable library, generated from site/catalog.mjs
 site/catalog.mjs        ← the list of every page, note and MIDI pack, plus the top-bar items
-site/build.mjs          ← writes index.html and the shared top bar into every page and template
+site/build.mjs          ← writes index.html, library.html and the shared top bar into every page and template
 site/check.mjs          ← link check: fails on broken links or pages missing from the home page
-site/hub.css            ← styles for index.html
+site/hub.css            ← styles for library.html
 
 *-src/                  ← sources for the generated pages (see table below)
 material/               ← source MIDI for trance.html
 *.md                    ← release notes, handbooks and the TODO list of pages to build
 ```
 
-**The home page and top bar come from one list.** `site/catalog.mjs` is the only place that
+**The library and top bar come from one list.** `site/catalog.mjs` is the only place that
 says which pages exist and how they're grouped. `node site/build.mjs` turns it into
-`index.html` and writes the same top bar (between `<!-- site-nav:start -->` and
+`library.html` and writes the same top bar (between `<!-- site-nav:start -->` and
 `<!-- site-nav:end -->`) into every root page and every build template. The bar highlights
 the current page by itself, so the block is identical everywhere. Top-bar items whose file
 isn't in the folder are left out, and home-page cards for missing files show as "not in this
@@ -120,7 +133,7 @@ folder yet".
 | `pocket.html` | `pocket-src/` + Orbit theory/MIDI helpers | `node pocket-src/build.mjs` |
 | `talk.html` | `talk-src/` + Orbit theory/MIDI helpers | `node talk-src/build.mjs` |
 | `orbit.html` | `arp-src/` | `node arp-src/build.mjs` |
-| `index.html` + top bar everywhere | `site/` | `node site/build.mjs` |
+| `index.html`, `library.html` + top bar everywhere | `forma-src/`, `arp-src/theory.js`, `site/` | `node site/build.mjs` |
 
 Every other `.html` file is edited directly.
 
@@ -138,6 +151,7 @@ top bar, so it's usually a no-op, but it also picks up a page that has just appe
 All of these run with plain Node (no install):
 
 ```
+node forma-src/test.mjs          # generated music, editing and MIDI round trips
 node site/check.mjs              # links, top bar, every page on the home page
 node v2-src/test.mjs             # V2 studios
 node v3-src/test.mjs             # V3 Motif Studio engine

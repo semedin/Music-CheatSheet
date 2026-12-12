@@ -1,5 +1,5 @@
 // The single list of everything in this folder that a person can open.
-// index.html and the shared top bar on every page are generated from it by
+// library.html and the shared top bar on every page are generated from it by
 // `node site/build.mjs`; `node site/check.mjs` fails when a page is missing here.
 //
 // To add a page: drop the .html file in the root folder, add an entry to one of
@@ -207,7 +207,7 @@ export const NAV = [
 ];
 
 // HTML files in the root that are deliberately not listed on the home page.
-export const UNLISTED = ['index.html'];
+export const UNLISTED = ['index.html', 'library.html'];
 
 // Build templates that should carry the shared top bar, so a rebuild keeps it.
 export const TEMPLATES = [

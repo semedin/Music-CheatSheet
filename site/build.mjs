@@ -1,4 +1,4 @@
-// Generates index.html (the home page) from site/catalog.mjs and writes the shared
+// Generates index.html (Forma) and library.html (the catalog) from site/catalog.mjs and writes the shared
 // top bar into every root page and build template. Safe to run repeatedly.
 //   node site/build.mjs
 import fs from 'node:fs';
@@ -74,6 +74,7 @@ ${navBlock()}
 <h1>Everything in Fieldwork, in one place.</h1>
 <p class="lede">${pageCount} standalone pages: studios that write MIDI, labs you can play, and field guides that measure what they argue. Every page works offline from this folder.</p>
 <div class="start">
+<a href="index.html"><small>Open the idea studio</small><b>Forma</b></a>
 <a href="wow.html"><small>Write a bassline</small><b>Wow</b></a>
 <a href="breeder.html"><small>Grow a groove</small><b>Breeder</b></a>
 <a href="transplant.html"><small>Turn a loop into a track</small><b>Transplant</b></a>
@@ -103,7 +104,14 @@ addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.pre
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  fs.writeFileSync(path.join(root, 'index.html'), hub());
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const studio = read('forma-src/template.html').replace(/\/\*([A-Z]+)\*\//g, (_, tag) => {
+    if (tag === 'NAV') return navBlock();
+    if (tag === 'THEORY') return read('arp-src/theory.js');
+    return read('forma-src/' + (tag === 'STYLE' ? 'style.css' : tag.toLowerCase() + '.js'));
+  });
+  fs.writeFileSync(path.join(root, 'index.html'), studio);
+  fs.writeFileSync(path.join(root, 'library.html'), hub());
   const block = navBlock();
   const pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && f !== 'index.html');
   for (const file of [...pages, ...TEMPLATES.filter(exists)]) {

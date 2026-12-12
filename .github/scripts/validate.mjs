@@ -11,7 +11,7 @@ for (const script of ['arp-src/build.mjs', 'pocket-src/build.mjs', 'talk-src/bui
 run('git', ['diff', '--exit-code', '--', '*.html', '*-src/template.html']);
 
 const suites = [
-  'site/check.mjs', 'pocket-src/test.mjs', 'arp-src/test.mjs', 'talk-src/test.mjs',
+  'site/check.mjs', 'forma-src/test.mjs', 'pocket-src/test.mjs', 'arp-src/test.mjs', 'talk-src/test.mjs',
   'v2-src/test.mjs', 'v3-src/test.mjs', 'drum-library-src/test.mjs',
   'rumble-tests.mjs', 'xray-tests.mjs', 'blueprint-src/test.mjs', 'trance-src/test.mjs', 'transplant-src/test.mjs', 'breeder-src/test.mjs', 'wow-src/test.mjs', 'outside-src/test.mjs',
 ];
