@@ -5,6 +5,19 @@ MIDI-writing studios, playable sound and drum labs, and field guides that measur
 argue. Every page is **one self-contained `.html` file** with its own styles, data and Web Audio
 synthesis. There is no server, account, install or package manager.
 
+## Forma Arrangement Studio V2
+
+Open [Arrangement Studio](arrangement-studio.html) offline, or choose **Arrange ↗** in the [Idea Studio](index.html) to bring its four-bar source notes into a new arrangement. You can also import the first four bars of a MIDI file from the Instruments tab. The synth preview approximates the rhythm and transition gestures. Samples, audio and plug-ins stay in the original project.
+
+- Choose genre, tempo, target duration and feel, then Generate. Timing rounds to whole 4/4 bars. Drag a section to move it, or drag its right edge to resize. The lock trades bars with the next section, or with the previous one at the end. Click the ruler to seek. Space toggles playback.
+- Click a plus or lightning bolt between blocks to select the handoff. Click a recipe for timing and production steps. Add several, change the bar counts, or use the swap button. Transitions belong to the incoming section and stay within the preceding section.
+- **Smart stack** replaces the selected transition with a genre-based combination. **Surprise me** picks experimental layers. Choose from 36 production techniques and 120 programmed variations combining 20 sources with six patterns. Slide a lane or its edges in beats. The minus field ends it before the section change. Each layer has mute, intensity and an envelope. Before and After audition the same passage. Use Versions to compare up to eight snapshots locally.
+- **Reference** analyzes a steady 4/4 recording locally using Blueprint and X-Ray. It also reads Blueprint v2 JSON. Click a block to hear the source, then apply its structure at your own tempo or the detected tempo. Section labels, timing, tension and instruments are estimates. Energy and space are derived from activity. The original audio stays out of project files.
+- Drag curve points or use Section sliders. Click instrument cells to change how much each part plays. Click the title to rename, save or reopen a project. Generation replaces the current timeline and can be undone.
+- Export the MIDI guide onto an empty track with no instrument. The Ableton pack includes individual numbered MIDI files, notes, a beat timing CSV, synthesized WAV samples (riser, downlifter and impact), transition triggers, CC 74 envelopes per lane and CC 20–22 for energy, tension and space. Map controllers to instruments or effects in your DAW. An optional experimental Live 11/12 control surface adds named colored clips to an empty arrangement and tries to add section locators if none exist. The script has not been tested in Live. Read its setup instructions and try it in a blank set first. Arranged source notes are also available as multitrack MIDI when a loop is loaded.
+
+To rebuild the self-contained page, run `npm ci` and `npm run build` inside `arrangement-studio-src/`. The project uses the existing Orbit MIDI utilities. Run `npm test` with Python Playwright and Chromium installed, then `node site/check.mjs` from the repository root.
+
 ## Forma
 
 Open [Forma](index.html) and press Space. The studio works offline. Browse 51 starting points across seven genre groups below the transport. **Rift** starts with a saturated kick and a rolling low end. Jump to the Build at bar 18 to hear the rise into the drop. **Black Current** pairs a repeating low riff with pitched rumble. **Afterimage** opens with an airy voice texture before the drums enter. **Cut Loose** takes out the low end for six bars, then drops into tech house. **Pressure Drop** keeps the original four-bar kick and bass.

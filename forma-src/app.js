@@ -57,6 +57,16 @@ let state=expandTracks(read('session',initial())), library=read('library',[]).ma
 let song=arrange(state,score), events=[], lastSection=-1, lastPage=-1;
 const past=[],future=[];
 let auditioning=false;
+// The fragment carries notes only. No audio, storage sharing or server is required.
+$('toArranger').onclick=()=>{
+  const notes=[];
+  score.tracks.slice(0,6).forEach(({notes:part},i)=>{
+    if(state.tracks[i].mute)return;
+    for(const {t,d,n,v} of part)notes.push([i,Math.round(t*480),Math.round(d*480),n,Math.round(v)]);
+  });
+  const idea={name:state.name,genre:styles[state.style].name,bpm:state.bpm,notes};
+  location.href='arrangement-studio.html#idea='+encodeURIComponent(JSON.stringify(idea));
+};
 $('pair').onclick=()=>{
   const base=clone(state), running=playing, originBeat=current();
   let selected=null, bank=0;
