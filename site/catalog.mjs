@@ -12,6 +12,9 @@ export const SECTIONS = [
     title: 'Write ideas',
     blurb: 'Studios that generate, edit and export MIDI. Start here when you want notes to drag into Ableton.',
     pages: [
+      {file: 'arrangement-studio.html', title: 'Forma — Arrangement Studio', edition: 'New', badge: 'Arrange',
+        text: 'Build a track around your loop. Drag and resize sections, draw energy, tension and silence, stack 156 transition ideas, analyze reference audio and export MIDI, CC curves and WAV samples for Live. Send a four-bar phrase from Forma with Arrange.',
+        src: 'arrangement-studio-src'},
       {file: 'wow.html', title: 'Wow — the bassline cheat sheet', edition: 'New', badge: 'Latest',
         text: '45 bassline lanes (27 techno, 18 house), 149 written ideas, 58 voices and a bank of the 28 rhythms basslines are built from. Techno from peak-time rumble, warehouse, hypnotic, deep, broken, hard groove, hard techno, reverse bass, acid, psy and melodic to Detroit, dub, tribal, EBM and tekno. Draw your own loop and every section rewrites itself; save setups to a crate or share them as a link. The lanes: what fills floors in 2025–26 (tech house, speed garage warp, afro, Latin tech, log drum, peak-time rumble, hard techno) and the classics behind it (French filter, 2-step, Italo, electro house, Detroit, dub techno, EBM, rave hoover). Each idea is rewritten for six sections of a track. Swap the sound, chords, break, fill and accent shape on any lane, with the kick tuned to the root; a talking filter, a generator, a why-it-works sheet and sound recipe; MIDI and WAV for one section or all 64 bars.',
         doc: 'WOW.md', src: 'wow-src'},

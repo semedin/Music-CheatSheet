@@ -368,6 +368,7 @@ dialog.piano{width:min(1360px,97vw);max-width:97vw;max-height:96dvh}
 <div class="arrHead">
 <h2><i data-i="sliders"></i>Arrangement</h2>
 <div class="actions">
+<button class="mini outline" id="toArranger" title="Arrange the source notes in Arrangement Studio">Arrange ↗</button>
 <button class="mini outline" id="pair">Try combinations</button>
 <label class="mini outline length"><select id="length" aria-label="Arrangement length"></select><i data-i="down"></i></label>
 <button class="mini outline" id="reshape" title="Reshape this arrangement"><i data-i="refresh"></i>Reshape</button>
@@ -2541,6 +2542,16 @@ let state=expandTracks(read('session',initial())), library=read('library',[]).ma
 let song=arrange(state,score), events=[], lastSection=-1, lastPage=-1;
 const past=[],future=[];
 let auditioning=false;
+// The fragment carries notes only. No audio, storage sharing or server is required.
+$('toArranger').onclick=()=>{
+  const notes=[];
+  score.tracks.slice(0,6).forEach(({notes:part},i)=>{
+    if(state.tracks[i].mute)return;
+    for(const {t,d,n,v} of part)notes.push([i,Math.round(t*480),Math.round(d*480),n,Math.round(v)]);
+  });
+  const idea={name:state.name,genre:styles[state.style].name,bpm:state.bpm,notes};
+  location.href='arrangement-studio.html#idea='+encodeURIComponent(JSON.stringify(idea));
+};
 $('pair').onclick=()=>{
   const base=clone(state), running=playing, originBeat=current();
   let selected=null, bank=0;
