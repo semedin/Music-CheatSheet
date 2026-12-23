@@ -64,7 +64,7 @@ h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
 <p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another, S tries the next sound. In the puzzle: B before, A after, L another like this, M melt.</p>
 <section id="puzzle" data-n="1" aria-label="Puzzle">
 <h2>Build it out, half blind</h2>
-<p>Like this one? Ask what comes before it or after it. Each new piece only sees its neighbours, never the whole picture.</p>
+<p>Like this one? Ask what comes before it or after it. Every piece is written by hand, and it only sees its neighbours, never the whole picture.</p>
 <div class="strip" id="strip"></div>
 <div class="row">
 <button id="like" type="button">Another like this</button>
@@ -254,135 +254,228 @@ function current(d, on = [], base = null) {
 const swing = (d, s) => Math.floor(s) % 2 ? d.sw : 0;
 const nudge = (s, p) => { const x = Math.sin(s * 91.7 + p * 13.3) * 43758.5; return (x - Math.floor(x) - .5) * .008; };
 
-/* ---------- the puzzle: a piece that fits before or after another ----------
-   Nothing is composed from nothing. A new piece takes a rhythm and a shape from the neighbour, from a related
-   tidbit or from a hand-written cell, puts them on new chords, and is made to join. It only ever sees its
-   neighbours, never the whole chain. 28 candidates are tried and the one that joins best is kept. */
+/* ---------- the puzzle: 105 written pieces that go before, after or beside the 15 ----------
+   Every piece is written by hand, like the 15. Code only moves a whole piece into the right key, voices the
+   backing chords and picks the one that joins its neighbours best. It never invents notes. */
 const SC = [0, 2, 3, 5, 7, 8, 10], mod = (a, b) => (a % b + b) % b;
 const TONIC = {offbeat: 9, tresillo: 5, rolling: 4, octave: 2, acid: 9, shape: 0, topnote: 9, royal: 9, two: 4, pedal: 2, three: 9, answer: 9, onenote: 0, leap: 2, echo: 4};
 const LIKE = {offbeat: ['octave', 'tresillo'], tresillo: ['offbeat', 'acid'], rolling: ['acid', 'offbeat'], octave: ['offbeat', 'tresillo'], acid: ['rolling', 'tresillo'],
-  shape: ['two'], topnote: ['royal', 'pedal'], royal: ['topnote', 'two'], two: ['royal', 'shape'], pedal: ['topnote'],
+  shape: ['two', 'pedal'], topnote: ['royal', 'pedal'], royal: ['topnote', 'two'], two: ['royal', 'shape'], pedal: ['topnote', 'shape'],
   three: ['echo', 'onenote'], answer: ['leap', 'onenote'], onenote: ['answer', 'three'], leap: ['answer', 'echo'], echo: ['three', 'leap']};
-const FEEL = {octave: 'deep', shape: 'shape', two: 'deep', topnote: 'song', royal: 'song', answer: 'song', onenote: 'song', leap: 'song', echo: 'song'}; // the rest: club
-// Chords: semitones above home, and the quality.
-const CH = {i: [0, 'm'], II: [1, 'M'], III: [3, 'M'], iv: [5, 'm'], v: [7, 'v'], V: [7, 'D'], VI: [8, 'M'], VII: [10, 'S'], iii: [3, 'm'], vii: [10, 'm'], vi: [8, 'm'], IIIM: [4, 'M'], tt: [6, 'm']};
-const PLANS = {
-  club: ['i', 'i VI', 'i VII', 'iv i', 'VI VII', 'v i', 'VI i', 'i II', 'i i VI VII', 'iv iv VI VII'],
-  deep: ['iv i', 'VI V', 'iv v', 'i iv', 'VI VII', 'iv VII III VI', 'VI V i i', 'iv v i VI', 'VI v iv V'],
-  shape: ['iv i', 'i iii', 'vii i', 'iv iii', 'i vii', 'iii iv'],
-  song: ['VI VII', 'iv VI', 'III VII', 'VI i', 'VI VII i i', 'iv VI i VII', 'VI III VII i', 'i VII VI VI', 'VI VII v i', 'III VII iv VI', 'iv i VI V'],
-  wild: ['i II', 'VI vi', 'i vi', 'i tt', 'IIIM i', 'II vii', 'i vi III II', 'VI IIIM i II'],
+// Shorthands. roll: eight beats of three 16ths after the kick. hits: one voicing per bar, struck on a pattern. m9: "0 C2 1.2 .85" is one hand shape on that root.
+const roll = str => str.split(' ').flatMap((b, i) => b === '-' ? [] : [0, 1, 2].map(k => { const x = b.split(','); return {s: i * 4 + k + 1, p: midi(x[k] || x[0]), l: .75, v: [.62, .45, .85][k], sl: false}; }));
+const hits = (vs, pat) => vs.split(' | ').flatMap((v, i) => pat.split(', ').flatMap(h => { const [s, l, vel] = h.split(' ').map(Number); return chord(i * 16 + s, v, l, vel); }));
+const m9 = str => str.split('; ').flatMap(x => { const [s, r, l, v] = x.split(' '); return [3, 7, 10, 14].map(k => ({s: +s, p: midi(r) + k, l: +l, v: +v, sl: false})); });
+const X2 = (a, b) => N(a).concat(shift(N(b || a), 16, 32));
+// [where it goes, name, why, notes, backing chords (or bass roots, for chords), 'air' = the kick steps out]
+const WRITTEN = {
+offbeat: [
+ ['before', 'Only the pickup', 'Nothing but the last two notes of each bar. You can tell something is coming.', N('14 G0 .9 .7; 15 A0 .8 .6; 30 G0 .9 .75; 31 G#0 .8 .85'), 'Am7', 'air'],
+ ['before', 'Climb to the door', 'Two hits per step, each step a little higher. The last note is a semitone short of home, so it has to go there.', N('2 E0 1.7 .75; 6 E0 1.7 .7; 10 F0 1.7 .8; 14 F0 1.7 .75; 18 G0 1.7 .85; 22 G0 1.7 .8; 26 E0 1.7 .9; 30 G#0 1.5 .95'), 'Em F G E7'],
+ ['after', 'Downstairs, then up', 'The same bounce on two lower chords. The old riff will feel new when it comes back.', N('2 F0 1.7 .9; 6 F0 1.7 .85; 10 F0 1.7 .9; 14 C1 .9 .75; 15 F0 .8 .6; 18 G0 1.7 .9; 22 G0 1.7 .85; 26 B0 1.7 .9; 30 G0 1.6 .8'), 'Fmaj7 G'],
+ ['after', 'Everyone gets an echo', 'Each note is answered straight away by itself, one octave up and quieter. Same groove, twice the energy.', N('2 A0 .9 .9; 3 A1 .6 .55; 6 A0 .9 .85; 7 A1 .6 .5; 10 A0 .9 .9; 11 A1 .6 .55; 14 G0 .9 .8; 15 G1 .6 .5; 18 C1 .9 .9; 19 C2 .6 .55; 22 C1 .9 .85; 23 C2 .6 .5; 26 E1 .9 .9; 27 E2 .6 .5; 30 D1 .9 .85; 31 B0 .7 .6'), 'Am7 C'],
+ ['after', 'Half of it went home', 'Two long notes where there used to be eight short ones. The space is the point.', N('2 A0 5 .8; 14 G0 1 .6; 18 F0 5 .8; 30 E0 1.5 .7'), 'Am9 Fmaj7', 'air'],
+ ['like', 'The one that trips', 'It starts on the offbeat like it should, then keeps catching its foot on the 16ths.', N('2 A0 1.6 .9; 7 A0 .9 .75; 10 A0 1.6 .85; 13 E0 .8 .55; 15 G0 .8 .7; 18 A0 1.6 .9; 23 A0 .9 .75; 26 C1 .9 .85; 27 D1 .9 .65; 29 C1 .8 .75; 31 G0 .8 .6'), 'Am9'],
+ ['like', 'Two notes and a wink', 'Short and dry, with a quiet high note sneaking in just before the answer.', N('2 A0 .9 .9; 6 A0 .9 .8; 9 E1 .6 .45; 10 D1 .9 .85; 14 C1 .9 .75; 18 A0 .9 .9; 22 A0 .9 .8; 25 E1 .6 .45; 26 G1 .9 .85; 30 E1 .9 .7'), 'Am7'],
+],
+tresillo: [
+ ['before', 'Just the tail', 'You only hear how the riff ends. The start arrives with the drop.', N('14 Eb0 1.2 .6; 24 Bb0 1.6 .7; 27 Ab0 1.4 .75; 30 Eb0 1.3 .85'), 'Fm7', 'air'],
+ ['before', 'Leaning on the door', 'The full rhythm, but stuck on the note that wants to go home most. Two bars of holding your breath.', N('0 C1 1.6 .8; 3 C1 1.4 .6; 6 C1 1.4 .75; 8 C1 1.6 .8; 11 C1 1.4 .6; 14 Bb0 1.3 .8; 16 C1 1.6 .85; 19 C1 1.4 .65; 22 Db1 1.4 .85; 24 C1 1.6 .85; 27 Bb0 1.4 .75; 30 G0 1.3 .9'), 'C7'],
+ ['after', 'Move the furniture', 'Same rhythm, brighter room. It climbs one step in bar two and drops you back at the start.', N('0 Db1 1.6 .95; 3 Db1 1.4 .75; 6 F1 1.4 .85; 8 Db1 1.6 .9; 11 C1 1.4 .7; 14 Ab0 1.3 .8; 16 Eb1 1.6 .95; 19 Eb1 1.4 .75; 22 G1 1.4 .85; 24 Eb1 1.6 .9; 27 Bb0 1.4 .7; 30 Eb0 1.3 .85'), 'Dbmaj7 Eb'],
+ ['after', 'Only the odd ones', 'Take away every hit that lands with the kick. What is left makes you dance in the holes.', N('3 F0 1.4 .9; 11 F0 1.4 .8; 14 Ab0 1.3 .75; 19 F0 1.4 .9; 27 C1 1.2 .8; 30 Bb0 1.3 .75'), 'Fm7'],
+ ['after', 'One long lean', 'The rhythm falls asleep and only the shape is left.', N('0 Db1 5.4 .8; 6 C1 8 .65; 16 Bb0 5.4 .8; 22 C1 8 .7'), 'Dbmaj7 Bbm9', 'air'],
+ ['like', 'The tall one', 'Low, high, middle. Jumping around makes the same rhythm feel twice as busy.', N('0 F0 1.5 .95; 3 F1 1 .65; 6 Eb1 1.2 .8; 8 F0 1.5 .9; 11 F1 1 .6; 14 C1 1.2 .8; 16 F0 1.5 .95; 19 F1 1 .65; 22 Eb1 1.2 .8; 24 C1 1.5 .85; 27 Bb0 1.2 .7; 30 Ab0 1.2 .8'), 'Fm7'],
+ ['like', 'Trouble next door', 'One note, a semitone above home, is all it takes to turn friendly into dangerous.', N('0 F0 1.6 .95; 3 F0 1.4 .75; 6 Gb0 1.4 .9; 8 F0 1.6 .85; 11 Eb0 1.4 .7; 14 F0 1.3 .8; 16 F0 1.6 .95; 19 F0 1.4 .75; 22 Ab0 1.4 .85; 24 Gb0 1.6 .9; 27 F0 1.4 .75; 30 Eb0 1.3 .8'), 'F5'],
+],
+rolling: [
+ ['before', 'Every other breath', 'The engine turns over, stops, turns over again.', roll('E0 - E0 - E0 - E0,E0,G0 D1,D1,D#1'), 'Em7', 'air'],
+ ['before', 'Ladder in the dark', 'It sits on one high step for a bar, then takes three quick ones up to the edge.', roll('B0 B0 B0 B0,B0,A0 B0 C1 D1 D#1'), 'Bm Bm Bm B7'],
+ ['after', 'The floor drops', 'Same roll, new ground. The chord under it changes and the whole room seems to tilt.', roll('C1 C1 C1 C1,C1,B0 D1 D1 D1,D1,A0 B0'), 'Cmaj7 D'],
+ ['after', 'Sparks', 'The last 16th of each beat jumps up an octave, and the jump keeps moving.', roll('E0,E0,E1 E0,E0,D1 E0,E0,E1 E0,E0,B0 E0,E0,E1 E0,E0,D1 E0,E0,G1 E0,E0,F#1'), 'Em9'],
+ ['after', 'Engine idling', 'Two long notes and a nudge. When the roll returns it will feel faster than it is.', N('1 E0 11 .7; 17 C1 11 .7; 30 D1 1.5 .65'), 'Em9 Cmaj7', 'air'],
+ ['like', 'Gallop', 'Leave out the first 16th after the kick. Two notes instead of three, and it turns into a horse.', roll('E0 E0 E0 E0,E0,G0 E0 E0 G0 E0,E0,D1').filter(n => n.s % 4 !== 1), 'Em7'],
+ ['like', 'The itch', 'A semitone that scratches at the end of every other beat. Hypnotic, slightly unpleasant, perfect.', roll('E0,E0,F0 E0 E0,E0,F0 E0 E0,E0,F0 E0 E0,G0,F0 E0'), 'E5'],
+],
+octave: [
+ ['before', 'High notes only', 'The low half of the bass has not arrived yet. The walk at the end lets it in.', N('2 D1 .8 .75; 6 D1 .8 .8; 10 D1 .8 .75; 14 F1 1 .8; 18 E1 .8 .75; 22 E1 .8 .8; 26 C#1 .8 .8; 28 A0 1.6 .8; 30 C#1 1.6 .9'), 'Dm7 A7', 'air'],
+ ['before', 'The long way down', 'The hop keeps going while the floor steps down underneath it. Every step points home.', N('0 A0 1.5 .9; 2 A1 .8 .75; 4 A0 1.5 .85; 6 A1 .8 .8; 8 A0 1.5 .9; 10 A1 .8 .75; 12 A0 1.5 .8; 14 A1 .8 .75; 16 G0 1.5 .9; 18 G1 .8 .75; 20 G0 1.5 .85; 22 G1 .8 .8; 24 E0 1.5 .9; 26 E1 .8 .75; 28 A0 1.6 .85; 30 C#1 1.6 .95'), 'Am7 A7'],
+ ['after', 'Sunroof', 'Same hop on two brighter chords, then a semitone climb back into the groove.', N('0 Bb0 1.5 .9; 2 Bb1 .8 .75; 4 Bb0 1.5 .85; 6 Bb1 .8 .8; 8 Bb0 1.5 .9; 10 Bb1 .8 .75; 12 A0 1.6 .8; 14 Bb0 1.6 .85; 16 C1 1.5 .9; 18 C2 .8 .75; 20 C1 1.5 .85; 22 C2 .8 .8; 24 C1 1.5 .9; 26 G1 .8 .75; 28 C1 1.6 .85; 30 C#1 1.6 .9'), 'Bbmaj7 C'],
+ ['after', 'Cooler corner', 'It moves to the darker side of the room and walks back slowly.', N('0 G0 1.5 .9; 2 G1 .8 .75; 4 G0 1.5 .85; 6 G1 .8 .8; 8 G0 1.5 .9; 10 F1 .8 .75; 12 A0 1.6 .8; 14 Bb0 1.6 .85; 16 C1 1.5 .9; 18 C2 .8 .75; 20 C1 1.5 .85; 22 Bb1 .8 .8; 24 G1 1.5 .85; 26 E1 .8 .75; 28 Bb0 1.6 .8; 30 A0 1.6 .85'), 'Gm9 C9'],
+ ['after', 'The bass player takes a sip', 'One long note, one lazy tap, one step. Leave it alone and it grooves by itself.', N('0 D0 6 .85; 7 D1 .6 .45; 14 C1 1.5 .7; 16 Bb0 6 .8; 23 Bb1 .6 .45; 30 C1 1.5 .75'), 'Dm9 Bbmaj7', 'air'],
+ ['like', 'Disco with a limp', 'The high notes come a 16th too soon. That tiny hurry is the whole feel.', N('0 D0 1.2 .9; 3 D1 .8 .7; 4 D0 1 .8; 6 D1 .8 .8; 8 F0 1.2 .9; 11 F1 .8 .7; 12 G0 1.5 .85; 14 A0 1.5 .8; 16 D0 1.2 .9; 19 D1 .8 .7; 20 D0 1 .8; 22 D1 .8 .8; 24 C1 1.2 .85; 27 C2 .7 .6; 28 A0 1.5 .85; 30 C1 1.4 .8'), 'Dm9'],
+ ['like', 'Walk the whole room', 'No hopping. It just strolls through the chord, up and back, with one wrong-but-right step into bar two.', N('0 D0 1.6 .9; 2 F0 1.4 .7; 4 A0 1.6 .8; 6 C1 1.4 .7; 8 D1 1.6 .85; 10 C1 1.4 .7; 12 A0 1.6 .8; 14 F#0 1.4 .75; 16 G0 1.6 .9; 18 B0 1.4 .7; 20 D1 1.6 .8; 22 F1 1.4 .75; 24 E1 1.6 .85; 26 D1 1.4 .7; 28 B0 1.6 .8; 30 C#1 1.4 .85'), 'Dm7 G7'],
+],
+acid: [
+ ['before', 'Not awake yet', 'A few mumbled notes, then one long slide upwards as it opens its eyes.', N('0 A0 .6 .6; 6 A0 .6 .5; 10 A0 1 .65; 11 C1~ .8 .6; 16 A0 .6 .7; 22 A0 .6 .55; 26 A0 1 .75; 27 C1~ 1 .7; 28 D1~ 1 .8; 29 Eb1~ 1 .85; 30 E1~ 1.6 .95'), '', 'air'],
+ ['before', 'Low and stubborn', 'One note only. The accents fall every three steps, so it never sits still.', N('0 A0 .6 .95; 2 A0 .6 .4; 3 A0 .6 .9; 5 A0 .6 .4; 6 A0 .6 .9; 8 A0 .6 .4; 9 A0 .6 .95; 11 A0 .6 .4; 12 A0 .6 .9; 14 A0 .6 .4; 15 A0 .6 .9; 17 A0 .6 .4; 18 A0 .6 .95; 20 A0 .6 .4; 21 A0 .6 .9; 23 A0 .6 .4; 24 A0 .6 .9; 26 A0 .6 .5; 27 A0 1 .95; 28 A1~ 1.4 .85; 30 G1~ 1 .9; 31 E1~ .8 .8'), ''],
+ ['after', 'Up a fourth', 'The old acid trick: move the whole pattern up for a bar, then fall back into it.', X2('0 D1 .8 .95; 2 D1 .6 .5; 3 D2~ 1 .7; 5 D1 .6 .55; 6 F1 .7 .9; 7 D1~ .9 .5; 9 C1 .6 .6; 10 D1 1 .95; 11 D2~ .8 .75; 13 D1 .6 .5; 14 C1 .8 .9; 15 B0~ .9 .6', '0 A0 .8 .95; 2 A0 .6 .5; 3 A1~ 1 .7; 5 A0 .6 .55; 6 C1 .7 .9; 7 A0~ .9 .5; 10 A0 1 .95; 11 E1~ 1 .8; 12 D1~ 1 .7; 13 C1~ 1 .8; 14 G0 .8 .9'), ''],
+ ['after', 'Screaming for attention', 'Same machine, one octave higher and much ruder.', X2('0 A0 .6 .95; 1 A1 .6 .6; 3 C2 1 .95; 4 A1~ .8 .6; 6 G1 .6 .9; 7 A1~ .7 .55; 9 A0 .6 .5; 10 E1 .7 .95; 12 D1 .7 .6; 13 Eb1~ .9 .9; 14 D1~ .8 .6; 15 C1~ .8 .7', '0 A0 .6 .95; 1 A1 .6 .6; 3 C2 1 .95; 4 A1~ .8 .6; 6 E2 1 .98; 7 D2~ .7 .65; 9 A0 .6 .5; 10 C2 1 .95; 11 A1~ .8 .6; 13 G1 1 .85; 14 E1~ 1 .7; 15 G0~ .8 .6'), ''],
+ ['after', 'Long slide, eyes closed', 'Two notes per bar and all the time in the world to get between them.', N('0 A0 4.2 .8; 4 A1~ 6 .7; 14 G0 1.5 .6; 16 A0 4.2 .8; 20 Eb1~ 4.2 .85; 24 D1~ 6 .7'), '', 'air'],
+ ['like', 'The snake', 'Three notes in a five-step loop, sliding round and round the beat.', N('0 A0 .7 .95; 2 C1 1 .6; 3 D1~ .7 .8; 5 A0 .7 .9; 7 C1 1 .55; 8 D1~ .7 .85; 10 A0 .7 .95; 12 C1 1 .6; 13 D1~ .7 .8; 15 A0 .7 .9; 17 C1 1 .55; 18 D1~ .7 .85; 20 A0 .7 .95; 22 C1 1 .6; 23 D1~ .7 .8; 25 A0 .7 .9; 27 C1 1 .6; 28 E1~ 1 .95; 30 G0 .8 .8'), ''],
+ ['like', 'Bad neighbour', 'It keeps bumping into the note right above home and sliding off it again.', X2('0 A0 .8 .95; 2 Bb0 1 .6; 3 A0~ .7 .5; 4 A0 .6 .8; 6 A1 .7 .95; 8 A0 .6 .5; 10 Bb0 1 .9; 11 A0~ .7 .6; 13 G0 .7 .85; 14 A0~ .9 .6', '0 A0 .8 .95; 2 Bb0 1 .6; 3 A0~ .7 .5; 4 A0 .6 .8; 6 A1 1 .95; 7 G1~ .7 .6; 10 E1 .8 .9; 12 Eb1 1 .85; 13 D1~ 1 .7; 14 Bb0 1 .9; 15 A0~ .8 .6'), ''],
+],
+shape: [
+ ['before', 'Knock first', 'Three small hits in two bars. You want the rest immediately.', m9('10 C2 1 .5; 26 C2 1 .6; 30 Bb1 1.2 .75'), 'C C C Bb', 'air'],
+ ['before', 'Sneaking up on it', 'It circles below, then slides up by a semitone right before the main idea lands.', m9('0 Bb1 1.2 .8; 3 Bb1 .8 .55; 6 Bb1 1 .65; 16 Bb1 1.2 .8; 19 Bb1 .8 .55; 24 B1 .8 .7; 27 B1 2.6 .85'), 'Bb Bb Bb B'],
+ ['after', 'Up and over', 'Same rhythm, but the hand starts high and comes down in two moves.', m9('0 F2 1.2 .85; 3 F2 .8 .6; 10 F2 2.4 .8; 16 Eb2 1.2 .85; 19 Eb2 .8 .6; 26 C2 2.4 .8'), 'F F Eb C'],
+ ['after', 'Short words', 'Dry little stabs that swap places, then one that is allowed to ring.', m9('0 F2 .8 .85; 6 Eb2 .8 .65; 10 F2 .8 .8; 14 Eb2 .8 .6; 16 C2 4 .85; 26 C2 .8 .5; 29 Bb1 .8 .65'), 'F F C C'],
+ ['after', 'Let it ring', 'Two long chords a semitone apart. Nothing happens, beautifully.', m9('0 G1 13 .7; 16 Ab1 13 .72'), 'G Ab', 'air'],
+ ['like', 'New rhythm, same hand', 'Three pushes and a lift. The chord hardly moves, the rhythm does the talking.', m9('2 C2 1 .8; 5 C2 .8 .6; 8 C2 1 .8; 11 Eb2 1.6 .85; 18 C2 1 .8; 21 C2 .8 .6; 24 C2 1 .8; 27 Bb1 2.4 .85'), 'C Eb C Bb'],
+ ['like', 'Staircase', 'The shape climbs one step every half bar. Follow it with your ear and you land back at the bottom.', m9('0 C2 1.2 .85; 3 C2 .8 .6; 8 D2 1.2 .8; 11 D2 .8 .6; 16 Eb2 1.2 .85; 19 Eb2 .8 .6; 24 F2 1.2 .88; 27 F2 1.8 .7'), 'C D Eb F'],
+],
+topnote: [
+ ['before', 'The top note, all alone', 'You meet the note before you meet its friends.', N('0 E3 10 .5; 16 E3 10 .55; 32 E3 10 .6; 48 B2+E3 14 .65'), 'A A F E', 'air'],
+ ['before', 'Somebody left a light on', 'The top note is already in place while three chords walk towards the door.', N('0 F2+A2+C3+E3 15 .66; 16 G2+B2+D3+E3 15 .68; 32 G2+B2+D3+E3 15 .7; 48 G#2+B2+D3+E3 15 .74'), 'D G E E'],
+ ['after', 'Same trick, darker floor', 'The top still refuses to move, but what is under it has got serious.', N('0 A2+C3+E3 15 .7; 16 F2+A2+C3+E3 15 .7; 32 A2+C3+E3 15 .72; 48 G#2+B2+E3 15 .75'), 'F D A E'],
+ ['after', 'It finally climbs', 'After holding still for so long, the top note walks up three steps. It feels like the roof opening.', N('0 A2+C3+E3 15 .72; 16 B2+D3+G3 15 .76; 32 C3+E3+A3 15 .8; 48 C3+E3+G3 15 .74'), 'F G A C'],
+ ['after', 'Two chords and a window', 'Half as many changes. Now you can hear the room.', N('0 G2+C3+E3 30 .62; 32 A2+C3+E3 30 .62'), 'A F', 'air'],
+ ['like', 'Better company', 'The same held note, but the chords under it are cooler and a little less sad.', N('0 G2+B2+E3 15 .7; 16 F#2+C3+E3 15 .7; 32 G2+C3+E3 15 .72; 48 G2+B2+E3 15 .7'), 'C D A E'],
+ ['like', 'Heartbeat', 'Three soft pushes per bar instead of one long chord. The top note is now a pulse.', hits('G2 C3 E3 | A2 C3 E3 | F2 A2 E3 | G2 B2 E3', '0 2.4 .8, 6 1.4 .6, 10 4.5 .72'), 'A F D E'],
+],
+royal: [
+ ['before', 'Two bars of maybe', 'It opens a door halfway, holds it, then opens it the rest of the way.', N('0 A2+C3+F3 15 .64; 16 A2+C3+E3 15 .66; 32 G2+C3+D3+F3 15 .7; 48 G2+B2+D3+F3 15 .74'), 'D D G G'],
+ ['before', 'The road at night', 'Same chords with most of the notes missing. You recognise it without knowing why.', N('0 C3+E3 7 .55; 16 B2+D3 7 .55; 32 B2+D3 7 .58; 48 C3+E3 7 .6'), 'F G E A', 'air'],
+ ['after', 'The road goes on', 'Four chords that each fall into the next, and a bright one at the end that pushes you round again.', N('0 F2+A2+C3+E3 15 .7; 16 F2+B2+D3 15 .7; 32 E2+B2+D3 15 .7; 48 G2+C#3+E3 15 .74'), 'D G C A'],
+ ['after', 'Down the steps', 'Everything moves down one step at a time, hands and bass together. Simple and very hard to resist.', N('0 A2+C3+E3 15 .74; 16 G2+B2+D3 15 .7; 32 F2+A2+C3 15 .68; 48 E2+G2+B2 15 .7'), 'F E D C'],
+ ['after', 'A cloud passes', 'The first chord turns minor without the bass moving. That one shadow is the whole song.', N('0 A2+C3+E3 15 .72; 16 G#2+C3+D3+F3 15 .74; 32 G2+C3+E3 15 .7; 48 G2+C3+E3 15 .72'), 'F F E A'],
+ ['like', 'The side street', 'It starts the same, then cuts through a sharper chord. A favourite of jazzy Japanese pop.', N('0 A2+C3+E3 15 .72; 16 G#2+B2+D3+E3 15 .74; 32 G2+C3+E3 15 .7; 48 G2+Bb2+C3+E3 15 .72'), 'F E A C'],
+ ['like', 'Shorter steps', 'Two chords per bar. The same bittersweet walk, now in a hurry.', N('0 A2+C3+E3 7 .76; 8 B2+D3 6.6 .66; 16 G2+B2+D3 7 .74; 24 G2+C3+E3 6.6 .66; 32 A2+C3+E3 7 .76; 40 B2+D3+F3 6.6 .7; 48 B2+E3+G3 7 .78; 56 C3+E3 6.6 .66'), 'F G E A F G C C'],
+],
+two: [
+ ['before', 'The part people talk over', 'Two chords, no beat, plenty of room. The best intros are nearly nothing.', N('0 E2+G2+B2+D3 29 .62; 32 D#2+A2+B2 29 .64'), 'C B', 'air'],
+ ['before', 'Stairs up to it', 'One step at a time from below. When the main part starts you are already leaning in.', N('0 G2+B2+C3+E3 14 .68; 16 A2+D3+F#3 14 .7; 32 G2+B2+D3+E3 14 .72; 48 A2+C3+D3+F#3 14 .76'), 'A B C D'],
+ ['after', 'Turn the corner', 'Each chord falls neatly into the next, like someone tidying up while they talk.', N('0 G2+B2+C3+E3 14 .72; 16 F#2+A2+C3+E3 14 .7; 32 F#2+B2+D3 14 .7; 48 A2+B2+D#3+F#3 14 .76'), 'A D G B'],
+ ['after', 'Two chords, no plans', 'Back and forth between a dark one and a warm one. You could stay here all evening.', hits('G2 B2 D3 F#3 | G2 C#3 F#3 | G2 B2 D3 F#3 | G2 C#3 E3', '0 5 .74, 7 1.4 .5, 10 4.6 .66'), 'E A E A'],
+ ['after', 'Everybody stops but the keys', 'The drums thin out and the chords step down gently.', N('0 E2+G2+B2+D3 14 .62; 16 D2+F#2+A2+D3 14 .6; 32 C2+E2+G2+B2 14 .6; 48 C2+E2+G2+A2 14 .62'), 'C B A D', 'air'],
+ ['like', 'The other smooth one', 'It starts on the sad chord, and the last one turns bright just to pull you back.', N('0 G2+B2+C3+E3 14 .72; 16 A2+B2+D#3 14 .72; 32 F#2+G2+B2+D3 14 .7; 48 G#2+B2+D3 14 .74'), 'A B E E'],
+ ['like', 'With hiccups', 'The famous chords, played like someone who keeps changing their mind.', N('0 E2+G2+B2+D3 2 .82; 3 E2+G2+B2+D3 1 .5; 10 E2+G2+B2+D3 4 .7; 16 D#2+A2+B2 2 .82; 19 D#2+A2+B2 1 .5; 26 D#2+A2+B2 4 .7; 32 D2+G2+B2+F#3 2 .82; 35 D2+G2+B2+F#3 1 .5; 42 D2+G2+B2+F#3 4 .7; 48 F2+A2+C3+E3 2 .8; 51 F2+A2+C3+E3 1 .5; 56 F2+A2+B2+E3 5 .76'), 'C B E E:D:G'],
+],
+pedal: [
+ ['before', 'Before the sky', 'An empty chord with no mood at all. It could still go anywhere.', N('0 A2+D3 30 .5; 32 A2+D3+E3 30 .58'), 'D', 'air'],
+ ['before', 'Pulling the slingshot', 'The chords lean harder and harder against a bass that will not move.', N('0 G2+Bb2+D3 15 .62; 16 G2+Bb2+D3 15 .66; 32 A2+C#3+E3 15 .72; 48 A2+C#3+G3 15 .8'), 'D'],
+ ['after', 'Clouds go up', 'Each chord sits higher than the last over the same stubborn floor.', N('0 A2+C3+F3 15.5 .66; 16 B2+D3+G3 15.5 .7; 32 D3+F3+Bb3 15.5 .74; 48 C3+E3+G3 15.5 .7'), 'D'],
+ ['after', 'Bad weather', 'A chord from a semitone away rolls in and out again. Big, dark and simple.', N('0 A2+D3+F3 15.5 .68; 16 Bb2+Eb3+G3 15.5 .74; 32 A2+D3+F3 15.5 .68; 48 G2+C3+Eb3 15.5 .7'), 'D'],
+ ['after', 'Only the top of it', 'Two notes, held. The bass pulse carries everything.', N('0 D3+F3 28 .55; 32 D3+E3 28 .55'), 'D', 'air'],
+ ['like', 'Stabs over concrete', 'The same idea with short chords. Now it is a riff.', hits('F2 A2 D3 | E2 G2 C3 | D2 F2 Bb2 | E2 G2 C3', '0 1.2 .85, 3 1 .55, 6 1.2 .75, 11 1 .55, 14 1.4 .7'), 'D'],
+ ['like', 'Slow tide', 'Two chords, two bars each. It comes in, it goes out.', N('0 A2+D3+F3 14 .62; 16 Bb2+D3+F3 15 .66; 32 A2+Bb2+D3+F3 14 .64; 48 G2+Bb2+D3 15 .66'), 'D'],
+],
+three: [
+ ['before', 'Only every third one', 'The pattern is already running, but you only get to hear one note of it.', N('0 E3 1.3 .6; 9 E3 1.3 .65; 18 E3 1.3 .72; 27 E3 1.3 .8; 30 B2 1.3 .6'), 'Am Am', 'air'],
+ ['before', 'Same clock, lower gear', 'The three-step pattern one floor down. The last note is a semitone from home.', N('0 G2 1.3 .85; 3 B2 1.3 .6; 6 D3 1.3 .7; 9 G2 1.3 .85; 12 B2 1.3 .6; 15 D3 1.3 .7; 18 E2 1.3 .85; 21 B2 1.3 .6; 24 E3 1.3 .75; 27 B2 1.3 .7; 30 G#2 1.3 .9'), 'G E'],
+ ['after', 'One finger moves', 'Two of the three notes stay, one shifts, and the whole mood turns.', N('0 A2 1.3 .85; 3 C3 1.3 .62; 6 F3 1.3 .75; 9 A2 1.3 .85; 12 C3 1.3 .62; 15 F3 1.3 .75; 18 G2 1.3 .85; 21 C3 1.3 .62; 24 E3 1.3 .75; 27 G2 1.3 .85; 30 D3 1.3 .65'), 'F C'],
+ ['after', 'Upstairs', 'The pattern moves up to where the light is, then turns its head once.', N('0 E3 1.3 .8; 3 A3 1.3 .62; 6 C4 1.3 .78; 9 E3 1.3 .8; 12 A3 1.3 .62; 15 B3 1.3 .78; 18 E3 1.3 .8; 21 G3 1.3 .62; 24 B3 1.3 .78; 27 E3 1.3 .8; 30 G3 1.3 .65'), 'Am Em'],
+ ['after', 'Wide steps', 'Five steps between notes and long tails. The same maze, seen from above.', N('0 E3 4.5 .7; 5 C3 4.5 .6; 10 A2 4.5 .65; 15 E3 4.5 .7; 20 B2 4.5 .6; 25 G2 4.5 .65'), 'Am G', 'air'],
+ ['like', 'In fives', 'A low note and a high one, every five steps. It takes a while before you stop counting.', N('0 A2 1.3 .85; 3 E3 1 .6; 5 C3 1.3 .8; 8 E3 1 .6; 10 A2 1.3 .85; 13 G3 1 .65; 15 C3 1.3 .8; 18 E3 1 .6; 20 A2 1.3 .85; 23 E3 1 .6; 25 D3 1.3 .8; 28 G3 1 .7; 30 E3 1.3 .65'), 'Am Am'],
+ ['like', 'Three with a hole', 'Two notes and a gap where the third should be. You will hear it anyway.', N('0 E3 1.3 .85; 3 D3 1.3 .65; 9 E3 1.3 .8; 12 D3 1.3 .65; 18 C3 1.3 .85; 21 E3 1.3 .65; 27 D3 1.3 .8; 30 C3 1.3 .65'), 'Am F'],
+],
+answer: [
+ ['before', 'Clearing the throat', 'It starts the sentence twice before it dares to say it.', N('0 E3 1.6 .6; 3 G3 1.4 .5; 32 E3 1.6 .7; 35 G3 1.4 .6; 38 A3 9 .75; 58 G3 1.4 .55; 60 F3 1.4 .6; 62 D3 1.5 .65'), 'Fmaj7 Fmaj7 Dm7 G', 'air'],
+ ['before', 'The leading question', 'One short phrase, repeated a step higher each time. By the fourth you are begging for the answer.', N('0 C3 1.6 .75; 3 D3 1.4 .62; 6 E3 4 .8; 16 D3 1.6 .78; 19 E3 1.4 .65; 22 F3 4 .84; 32 E3 1.6 .82; 35 F3 1.4 .68; 38 G3 4 .88; 48 F3 1.6 .85; 51 G3 1.4 .72; 54 G#3 7 .95'), 'Am Dm C E7'],
+ ['after', 'The chorus of the argument', 'Now it starts on the high note. Same voice, more conviction.', N('0 A3 3 .95; 4 G3 1.6 .72; 6 E3 5 .85; 14 G3 1.4 .65; 16 A3 3 .92; 20 C4 1.6 .82; 22 B3 6 .88; 32 A3 3 .95; 36 G3 1.6 .72; 38 E3 5 .85; 46 D3 1.4 .62; 48 C3 3 .8; 52 D3 1.6 .7; 54 E3 8 .85'), 'Fmaj7 G C Am'],
+ ['after', 'Say it shorter', 'Three notes per bar, falling a little lower each time while the chords move under them.', N('0 E3 1.4 .85; 3 G3 1.4 .65; 6 A3 3 .9; 16 D3 1.4 .82; 19 F3 1.4 .65; 22 A3 3 .88; 32 C3 1.4 .8; 35 E3 1.4 .65; 38 G3 3 .86; 48 B2 1.4 .8; 51 D3 1.4 .65; 54 E3 7 .85'), 'Am Dm C Em'],
+ ['after', 'A long look', 'One note per bar, coming down slowly. After all that talking, silence does the work.', N('0 C4 13 .72; 16 B3 10 .7; 28 A3 3 .58; 32 G3 13 .7; 48 E3 14 .68'), 'Fmaj7 G C Am', 'air'],
+ ['like', 'With a shrug', 'It starts late, falls instead of rising, and only bothers to finish the second time.', N('2 A3 1.4 .82; 4 G3 1.4 .68; 6 E3 1.8 .85; 9 G3 1.4 .62; 12 E3 3 .78; 18 D3 1.4 .68; 20 E3 1.4 .7; 22 C3 7 .82; 34 A3 1.4 .82; 36 G3 1.4 .68; 38 E3 1.8 .85; 41 G3 1.4 .65; 44 A3 3 .9; 50 G3 1.4 .7; 52 E3 1.4 .68; 54 A2 8 .85'), 'Am7 Fmaj7 Am7 Fmaj7'],
+ ['like', 'Two people talking', 'A low voice asks, a high one answers. They never interrupt each other.', N('0 A2 1.6 .8; 2 C3 1.6 .68; 4 E3 5 .85; 18 C4 1.6 .7; 20 B3 1.6 .65; 22 G3 6 .78; 32 A2 1.6 .8; 34 C3 1.6 .68; 36 F3 5 .88; 50 A3 1.6 .7; 52 G3 1.6 .65; 54 E3 8 .8'), 'Am Em F C'],
+],
+onenote: [
+ ['before', 'Tuning in', 'One note, now and then, a bit more often each bar. You notice it before you hear it.', N('0 G3 1 .5; 16 G3 1 .55; 27 G3 1 .45; 32 G3 1 .62; 38 G3 1 .5; 43 G3 1 .55; 48 G3 1.2 .72; 51 G3 1 .55; 54 G3 1.2 .75; 57 G3 1 .6; 60 G3 1.2 .8; 62 G3 1 .7'), 'Abmaj7 Abmaj7 G7 G7', 'air'],
+ ['before', 'One step below', 'The same stubborn rhythm on the note underneath. It lifts at the very last moment.', shift(N('0 F3 1.3 .88; 3 F3 1.2 .62; 6 F3 1.8 .82; 10 F3 .9 .58; 12 F3 2.4 .78; 16 F3 1.3 .88; 19 F3 1.2 .62; 22 F3 1.8 .82; 26 F3 .9 .58; 28 F3 2.4 .78; 32 F3 1.3 .9; 35 F3 1.2 .65; 38 F3 1.8 .84; 42 F3 .9 .6; 44 F3 2.4 .8; 48 F3 1.3 .92; 51 F3 1.2 .68; 54 F3 1.8 .86; 58 F3 .9 .65; 60 D3 1.6 .8; 62 F3 1.4 .85'), 0, 64), 'Fm7 Bb Dbmaj7 G7'],
+ ['after', 'It found a higher one', 'A new single note, higher up, and four chords that all make sense of it differently.', [0, 16, 32, 48].flatMap(o => shift(N(o < 48 ? '0 Bb3 1.3 .92; 3 Bb3 1.2 .65; 6 Bb3 1.8 .86; 10 Bb3 .9 .6; 12 Bb3 2.4 .8' : '0 Bb3 1.3 .92; 3 Bb3 1.2 .65; 6 Bb3 1.8 .86; 10 Ab3 .9 .65; 12 F3 2.8 .8'), o, 64)), 'Eb Gm Cm7 Bb'],
+ ['after', 'It learns a second word', 'After all that repetition it dares to move, one step up and one step down. Suddenly it is singing.', N('0 G3 1.3 .9; 3 G3 1.2 .65; 6 Ab3 1.8 .88; 10 G3 .9 .6; 12 F3 3 .8; 16 G3 1.3 .9; 19 G3 1.2 .65; 22 Bb3 1.8 .9; 26 G3 .9 .6; 28 Eb3 3 .8; 32 G3 1.3 .9; 35 G3 1.2 .65; 38 Ab3 1.8 .88; 42 G3 .9 .6; 44 F3 3 .8; 48 F3 1.3 .85; 51 F3 1.2 .62; 54 G3 1.8 .85; 58 F3 .9 .6; 60 D3 3 .8'), 'Fm9 Cm7 Fm9 Bb'],
+ ['after', 'Hold the line', 'The rhythm stops and the note stays. The chords keep changing the light on it.', N('0 G3 14 .68; 16 G3 14 .7; 32 G3 14 .72; 48 G3 10 .7; 60 F3 3 .6'), 'Abmaj7 Eb Cm7 Gm7', 'air'],
+ ['like', 'In three pairs of shoes', 'It is still one note, but it keeps showing up in different octaves.', [0, 16, 32, 48].flatMap(o => shift(N('0 G3 1.3 .9; 3 G2 1.2 .62; 6 G3 1.3 .8; 9 G4 1 .5; 12 G3 2.4 .8'), o, 64)), 'Cm7 Eb Abmaj7 Gm7'],
+ ['like', 'Late to its own party', 'Nothing on the first beat, ever. The note answers the drums instead of leading them.', [0, 16, 32, 48].flatMap(o => shift(N('2 G3 1.3 .88; 5 G3 .9 .6; 8 G3 1.4 .82; 14 G3 1.4 .74'), o, 64)), 'Cm Fm9 Abmaj7 Bb6'],
+],
+leap: [
+ ['before', 'Looking at the jump', 'It takes one step more each time and never quite goes.', N('0 A2 2.5 .55; 16 A2 2.5 .6; 20 C3 2.4 .58; 32 Bb2 2.5 .65; 36 C3 2 .62; 40 D3 4 .7; 48 A2 2 .7; 52 C3 2 .7; 56 D3 2 .76; 60 E3 3 .82'), 'Dm F Gm C', 'air'],
+ ['before', 'Run-up', 'Three quick steps, again and again, each time from higher ground.', N('0 D3 1.6 .7; 2 E3 1.6 .65; 4 F3 5 .82; 16 E3 1.6 .74; 18 F3 1.6 .68; 20 G3 5 .86; 32 F3 1.6 .78; 34 G3 1.6 .72; 36 A3 5 .9; 48 G3 1.6 .82; 50 A3 1.6 .78; 52 C#4 5 .96; 58 A3 2 .75; 60 E3 3 .8'), 'Dm C Bb A7'],
+ ['after', 'Somewhere warmer', 'The same jump and the same walk down, but the chords have turned to the sun.', N('0 F3 2.5 .78; 3 C4 4.5 .95; 8 A3 2 .75; 10 G3 2 .7; 12 F3 3.6 .72; 16 E3 2.5 .75; 19 C4 4.5 .92; 24 G3 2 .74; 26 F3 2 .68; 28 E3 3.6 .72; 32 D3 2.5 .74; 35 A3 4.5 .94; 40 F3 2 .74; 42 E3 2 .68; 44 D3 3.6 .72; 48 D3 3 .76; 51 C3 3 .7; 54 F3 9 .82'), 'F C Dm Bb'],
+ ['after', 'Jump twice', 'No walking down this time. It lands, looks around, and jumps again.', N('0 A2 1.6 .7; 2 F3 3.4 .9; 6 D3 1.6 .7; 8 Bb2 1.6 .68; 10 G3 5 .94; 16 F3 2.2 .8; 19 E3 10 .8; 32 A2 1.6 .72; 34 F3 3.4 .9; 38 D3 1.6 .7; 40 C3 1.6 .7; 42 A3 5 1; 48 G3 3 .82; 52 E3 1.8 .72; 54 D3 9 .84'), 'Bb C F Dm'],
+ ['after', 'Already in the air', 'It never comes down. Long high notes, sinking so slowly you hardly notice.', N('0 D4 14 .74; 16 C4 14 .7; 32 A3 14 .74; 48 G3 7 .64; 56 F3 7 .7'), 'Bb F Dm Bb', 'air'],
+ ['like', 'Smaller jumps, more often', 'One jump per bar, each starting a step lower. It tumbles down the stairs and enjoys it.', N('0 D3 1.6 .78; 2 A3 3 .92; 6 G3 1.6 .7; 8 F3 5 .8; 16 C3 1.6 .76; 18 G3 3 .9; 22 F3 1.6 .7; 24 E3 5 .78; 32 Bb2 1.6 .74; 34 F3 3 .88; 38 E3 1.6 .68; 40 D3 5 .78; 48 A2 1.6 .72; 50 E3 3 .86; 54 D3 1.6 .68; 56 C3 6 .8'), 'Dm C Bb Am'],
+ ['like', 'Fall first', 'It starts at the top, drops, and climbs back step by step. The same story told backwards.', N('0 F3 4.5 .9; 5 A2 2.5 .62; 8 C3 2 .66; 10 D3 2 .7; 12 E3 3.6 .76; 16 G3 4.5 .92; 21 C3 2.5 .62; 24 D3 2 .66; 26 E3 2 .7; 28 G3 3.6 .76; 32 A3 4.5 .95; 37 C3 2.5 .64; 40 E3 2 .68; 42 F3 2 .72; 44 G3 3.6 .78; 48 F3 3 .8; 51 C3 3 .7; 54 D3 9 .82'), 'Dm C F Bb'],
+],
+echo: [
+ ['before', 'One drop', 'A single note and a lot of water around it.', N('0 B3 .8 .75; 22 B2 .8 .6'), 'Em9', 'air'],
+ ['before', 'Drip, drip', 'Four notes climbing slowly. The echoes do the climbing in between.', N('2 E3 .8 .7; 10 G3 .8 .75; 18 A3 .8 .8; 28 D3 .8 .82'), 'Am7 D'],
+ ['after', 'The echo moves house', 'Same few taps, new chords under them. The delay carries the old room into the new one.', N('0 C3 .8 .85; 4 G3 .8 .72; 14 E3 .8 .78; 20 A3 .8 .85; 30 F#3 .6 .6'), 'Cmaj7 D'],
+ ['after', 'Double tap', 'Two quick hits and a high answer. The echo turns it into a whole drum part.', N('0 E3 .5 .9; 1 E3 .5 .55; 11 B3 .8 .8; 16 E3 .5 .9; 17 E3 .5 .55; 27 G3 .8 .8'), 'Em7 Cmaj7'],
+ ['after', 'Slow drops', 'Three long notes. Let the tail finish the sentence.', N('0 G3 4 .7; 12 D3 4 .62; 19 B2 4 .68'), 'Cmaj7 G', 'air'],
+ ['like', 'Other fingers', 'Four different taps on the same clock. It only takes four.', N('0 E3 .8 .9; 6 G3 .8 .7; 12 B3 .8 .8; 22 G3 .8 .82'), 'Em9 Cmaj7'],
+ ['like', 'Behind the glass', 'Every note comes a little late, so the echoes land where you expected the notes.', N('3 B2 .8 .85; 9 D3 .8 .7; 13 E3 .8 .8; 23 G3 .8 .85; 29 D3 .8 .7'), 'Em7 G'],
+],
 };
-const TONES = {club: {m: [0, 3, 7], M: [0, 4, 7], v: [0, 3, 7], D: [0, 4, 7], S: [0, 4, 7]}, song: {m: [0, 3, 7, 10], M: [0, 4, 7, 11], v: [0, 3, 7, 10], D: [0, 4, 7, 10], S: [0, 4, 7, 14]}, deep: {m: [3, 7, 10, 14], M: [4, 7, 11, 14], v: [0, 3, 7, 10], D: [0, 4, 7, 10], S: [4, 7, 10, 14]}, shape: {m: [3, 7, 10, 14], M: [4, 7, 11, 14], v: [3, 7, 10, 14], D: [4, 7, 10, 14], S: [4, 7, 10, 14]}};
-// Hand-written two-bar cells: step, value, length, velocity. Bass: semitones over the root. Melody: scale steps over home. Chords: value unused.
-const C = str => str.split(';').map(x => { const [s, x2, l, v] = x.trim().split(' ').map(Number); return {s, x: x2, l, v}; });
-const CELLS = {
-  bass: [C('0 0 3 .9; 6 0 1.4 .7; 11 -5 2 .8; 16 0 3 .9; 23 3 1 .7; 26 -2 2.4 .8'), C('2 0 .8 .8; 3 0 .7 .55; 6 0 1.5 .9; 10 0 .8 .8; 11 12 .7 .7; 14 -2 1.5 .8; 18 0 .8 .8; 19 0 .7 .55; 22 3 1.5 .9; 27 0 .7 .7; 30 7 1.4 .8'),
-    C('3 0 2.5 .9; 10 0 1 .7; 13 3 2 .85; 19 0 2.5 .9; 28 7 1 .7; 30 -2 1.5 .8'), C('0 0 1.5 .9; 3 0 .6 .55; 4 12 .8 .8; 7 0 .6 .6; 8 7 1.5 .85; 11 10 .7 .7; 12 12 1.5 .85; 16 0 1.5 .9; 19 0 .6 .55; 20 12 .8 .8; 24 7 1.5 .85; 27 3 .7 .7; 30 -2 1.4 .85')],
-  chords: [C('0 0 2.4 .85; 6 0 1.4 .65; 16 0 2.4 .85; 22 0 1.4 .65; 27 0 1 .5'), C('2 0 1 .75; 6 0 1 .6; 10 0 1 .75; 14 0 1 .6; 18 0 1 .75; 22 0 1 .6; 26 0 1 .75; 31 0 .8 .6'), C('0 0 6 .75; 7 0 1 .5; 10 0 5 .7; 16 0 6 .75; 26 0 5 .7'), C('3 0 1.2 .8; 6 0 1.2 .6; 11 0 2.6 .8; 19 0 1.2 .8; 22 0 1.2 .6; 27 0 3 .75'), C('0 0 14 .7; 16 0 14 .7')],
-  melody: [C('0 4 1.5 .85; 3 2 1.5 .65; 6 3 4 .8; 14 2 1 .6; 16 4 1.5 .85; 19 2 1.5 .65; 22 0 6 .8'), C('2 0 1 .65; 4 2 1 .7; 6 4 5 .9; 14 3 1.4 .65; 18 2 1 .7; 20 1 1 .65; 22 2 7 .8'), C('0 7 .8 .9; 3 7 .8 .6; 6 6 .8 .75; 11 4 2 .8; 19 4 .8 .6; 22 6 .8 .75; 26 4 3 .8'), C('4 2 6 .8; 12 3 3 .7; 16 4 9 .9; 28 1 3 .65')],
-};
-const rootOf = pc => 26 + mod(pc - 2, 12); // the working bass octave, D0 to C#1
-const lowSet = {offbeat: [9], tresillo: [5], rolling: [4], octave: [2, 7], acid: [9]};
-const chordAt = (d, s) => d.plan[Math.min(d.plan.length - 1, Math.floor(s / d.steps * d.plan.length))];
-const rootAt = (d, s) => d.plan ? mod(d.ton + CH[chordAt(d, s)][0], 12) : (l => l[Math.min(l.length - 1, Math.floor(s / 16 / (d.bars / l.length)))])(lowSet[d.id]);
-const home = pc => 57 + mod(pc - 9, 12);
-const toDeg = (p, ton) => { const q = p - home(ton), o = Math.floor(q / 12), x = q - o * 12; let b = 0; SC.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(SC[b] - x)) b = i; }); return o * 7 + b; };
-const fromDeg = (g, ton) => home(ton) + 12 * Math.floor(g / 7) + SC[mod(g, 7)];
-const snap = (p, pcs) => { for (let i = 0; i < 7; i++) for (const q of [p - i, p + i]) if (pcs.includes(mod(q, 12))) return q; return p; };
-const groups = ns => { const m = new Map(); for (const n of ns) { const k = Math.floor(n.s); if (!m.has(k)) m.set(k, []); m.get(k).push(n); } return [...m.values()]; };
-const material = (d, now, type) => type === 'bass' ? now.n.map(n => ({s: n.s, x: n.p - rootOf(rootAt(d, n.s)), l: n.l, v: n.v, sl: n.sl})) : type === 'melody' ? now.n.map(n => ({s: n.s, x: toDeg(n.p, d.ton), l: n.l, v: n.v})) : groups(now.n).map(g => ({s: Math.floor(g[0].s), x: 0, l: Math.max(...g.map(n => n.l)), v: Math.max(...g.map(n => n.v))}));
-const fit = (ev, from, to) => { const o = []; for (let r = 0; r * from < to; r++) for (const e of ev) if (e.s + r * from < to) o.push({...e, s: e.s + r * from}); return o; };
-function lowest(now, end, steps) { const w = [...now.b, ...now.n].filter(n => end ? n.s + n.l > steps - 12 : n.s < 8); return w.length ? mod(w.reduce((a, b) => b.p < a.p ? b : a).p, 12) : null; }
-function voicing(pcs, prev, center, hold) {
-  let best, cost = 1e9;
-  for (let p0 = 50; p0 <= 64; p0++) { const i = pcs.indexOf(mod(p0, 12)); if (i < 0) continue; const sorted = [...pcs].sort((a, b) => mod(a - p0, 12) - mod(b - p0, 12)), c = sorted.map(x => p0 + mod(x - p0, 12)), mean = c.reduce((a, b) => a + b) / c.length;
-    let k = Math.abs(mean - center) * .8 + (c[1] - c[0] < 2 ? 4 : 0) + (c.at(-1) - c.at(-2) < 2 ? 2 : 0); if (prev?.length) { for (const x of c) k += Math.min(...prev.map(y => Math.abs(x - y))) * .7; if (hold && c.at(-1) !== Math.max(...prev)) k += 9; } if (k < cost) { cost = k; best = c; } }
-  return best;
+const bassPitch = pc => 28 + mod(pc - 4, 12); // E0 to D#1
+const QUAL = {'': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], 6: [0, 4, 7, 9], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], 9: [4, 7, 10, 14], m9: [3, 7, 10, 14]};
+const parse = c => { const [, r, q] = /^([A-G][#b]?)(.*)$/.exec(c); return {pc: mod(midi(r + '3'), 12), q, iv: QUAL[q]}; };
+function voicing(pcs, prev) { let best, cost = 1e9; for (let p0 = 50; p0 <= 60; p0++) { if (!pcs.includes(mod(p0, 12))) continue; const c = pcs.map(x => p0 + mod(x - p0, 12)).sort((a, b) => a - b); let k = Math.abs(c.reduce((a, b) => a + b) / c.length - 58) + (c[1] - c[0] < 2 ? 4 : 0); if (prev) for (const x of c) k += Math.min(...prev.map(y => Math.abs(x - y))) * .8; if (k < cost) { cost = k; best = c; } } return best; }
+// The backing, in the manner of the family.
+function backing(fam, chords, L) {
+  if (!chords) return [];
+  const cs = chords.split(' '), seg = L / cs.length, b = [], held = (s, pcs, l, v) => b.push(...pcs.map(p => ({s, p, l, v, sl: false}))), low = (s, pc, l, v) => b.push({s, p: bassPitch(pc), l, v, sl: false}); let last;
+  const pulse = (at, l, vs) => { for (let bar = 0; bar < L / 16; bar++) at.forEach((s, i) => low(bar * 16 + s, parse(cs[Math.floor((bar * 16 + s) / seg)]).pc, l, vs[i])); };
+  if (fam === 'pedal') { for (let bar = 0; bar < L / 16; bar++) [2, 6, 10, 14].forEach((s, i) => b.push({s: bar * 16 + s, p: midi('D1'), l: 1.4, v: [.8, .75, .8, .75][i], sl: false})); return b; }
+  if (fam === 'shape') { pulse([2, 6, 11], 1.5, [.8, .7, .8]); return b; }
+  if (fam === 'three') { pulse([2, 6, 10, 14], 1.4, [.8, .7, .8, .7]); return b; }
+  if (fam === 'two') { cs.forEach((c, i) => { const at = i * seg, [a, x, y] = c.split(':'); if (x) { low(48, parse(x).pc, 7, .8); low(56, parse(y).pc, 7, .8); return; } for (let s = at; s < at + seg; s += 16) { low(s, parse(a).pc, 6, .8); low(s + 10, parse(a).pc, 3, .6); } }); return b.filter(n => !(chords.includes(':') && n.s === 58)); }
+  if (fam === 'topnote' || fam === 'royal') { cs.forEach((c, i) => { for (let s = i * seg; s < (i + 1) * seg; s += Math.min(16, seg)) low(s, parse(c).pc, Math.min(16, seg) - 1.6, .75); }); return b; }
+  cs.forEach((c, i) => { const {pc, iv} = parse(c), pcs = iv.map(x => mod(x + pc, 12)); last = voicing(pcs, last);
+    if (fam === 'tresillo') { for (let s = i * seg; s < (i + 1) * seg; s += 16) held(s + 4, last, 1, .5); } else held(i * seg, last, seg - 2, fam === 'rolling' ? .35 : fam === 'echo' ? .38 : .42);
+    if (['answer', 'onenote', 'leap', 'echo'].includes(fam)) for (let s = i * seg; s < (i + 1) * seg; s += 16) low(s, pc, 14, .72); });
+  return b;
 }
-const NAMES1 = ['The lobster', 'A melting clock', 'The patient elephant', 'A drawer full of ants', 'The moustache', 'A burning giraffe', 'The sleeping horizon', 'An egg', 'The telephone', 'A long-legged shadow', 'The swan', 'A borrowed eyebrow', 'The staircase', 'A polite tiger', 'The other moon'];
-const NAMES2 = ['leaves by the window', 'forgets the time', 'orders dessert first', 'answers the wrong question', 'walks into the sea', 'pretends to be asleep', 'returns the key', 'counts backwards', 'keeps a straight face', 'misses the last train', 'waters the piano', 'dances with a chair', 'folds the map wrong', 'turns off the gravity', 'whispers it again'];
-const ROLES = {
-  before: {peek: 'Only scraps of what is coming, with the kick taken out.', runway: 'Starts thin and fills up, so the next piece feels like landing.', decoy: 'Sets off in its own direction, then turns and walks straight into the next piece.'},
-  after: {answer: 'Keeps the rhythm you just heard and moves it somewhere new.', lift: 'The same mood with the ceiling raised.', breath: 'Fewer, longer notes and no kick. Room to breathe.', side: 'A new rhythm from the same family.'},
-  like: {sibling: 'Same family, different face.'},
-};
-const MELTS = {
-  clocks: ['Time melted: everything is stretched by half.', (e, L) => e.map(x => ({...x, s: x.s * 1.5, l: x.l * 1.5})).filter(x => x.s < L)],
-  limp: ['It limps: 13 steps against a beat of 16.', (e, L) => fit(e.filter(x => x.s < 13), 13, L)],
-  back: ['It plays backwards.', (e, L) => e.map(x => ({...x, sl: false, s: Math.max(0, L - x.s - x.l)})).sort((a, b) => a.s - b.s)],
-  mirror: ['Up is down.', e => { const m = e.map(x => x.x).sort((a, b) => a - b)[e.length >> 1]; return e.map(x => ({...x, x: 2 * m - x.x})); }],
-  giant: ['Every third note grew very tall.', (e, L, type) => e.map((x, i) => i % 3 === 1 ? {...x, x: x.x + (type === 'melody' ? 7 : 12)} : x)],
-  room: ['The chords come from another dream.', e => e],
-};
+const groups = ns => { const m = new Map(); for (const n of ns) { const k = Math.floor(n.s); if (!m.has(k)) m.set(k, []); m.get(k).push(n); } return [...m.values()]; };
 const GENERIC = {
   bass: [['Leave a hole', 'The gap makes you want the next note more.', (ns, L) => { const i = ns.findIndex(n => n.s >= L / 2); return ns.length < 3 ? ns : ns.filter((_, j) => j !== (i < 0 ? ns.length - 1 : i)); }], ['Jump up at the end', 'Same note, one octave up.', ns => ns.map((n, i) => i === ns.length - 1 ? {...n, p: n.p + 12} : n)], ['Add the stumble', 'Quiet, short notes just before the main ones.', ns => { const t = new Set(ns.map(n => Math.floor(n.s))); return [...ns, ...ns.filter((n, i) => i % 2 && n.s >= 1 && !t.has(Math.floor(n.s) - 1)).map(n => ({...n, s: n.s - 1, l: .5, v: .42, sl: false}))]; }]],
   chords: [['Roll the chord', 'The notes fall in one after another.', ns => strum(ns, .2)], ['Just the top two', 'Half the chord, and the ear fills in the rest.', ns => groups(ns).flatMap(g => g.sort((a, b) => b.p - a.p).slice(0, 2))], ['Chop it', 'Every chord becomes two short hits.', (ns, L) => ns.flatMap(n => [{...n, l: Math.min(n.l, 1.2)}, {...n, s: n.s + 3, l: 1, v: n.v * .65}]).filter(n => n.s < L)]],
   melody: [['Come in late', 'Skip the first note.', ns => ns.length > 1 ? ns.slice(1) : ns], ['Throw some high', 'Every third note jumps an octave.', ns => ns.map((n, i) => i % 3 === 2 ? {...n, p: n.p + 12} : n)], ['Never answer', 'The ending goes missing.', (ns, L) => { const k = ns.filter(n => n.s < L * .7); return k.length ? k : ns; }]],
 };
-const signature = now => JSON.stringify(now.n.map(n => [+n.s.toFixed(2), n.p]));
-// ctx: {src, prev, next: {d, now}, where: 'before'|'after'|'like', role, melt: 0-3, seed, avoid: [signature], bpm}
-function suggest(ctx) {
-  let sd = (ctx.seed >>> 0) || 1; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, any = a => a[Math.floor(rnd() * a.length)];
-  const {src, prev, next, where} = ctx, S = src.d, type = S.type, fam = S.root || S.id, ton = S.ton, L = S.steps, feel = FEEL[fam] || 'club', avoid = new Set(ctx.avoid || []), melt = ctx.melt || 0;
-  const relatives = [[material(S, src.now, type), L, 'its neighbour'], ...LIKE[fam].map(id => { const d = IDEAS.find(x => x.id === id); return [material(d, current(d), type), d.steps, `“${d.name}”`]; }), ...CELLS[type].map(c => [c, 32, 'a new cell'])].filter(x => x[0].length);
-  const prevRoot = prev && lowest(prev.now, true, prev.d.steps), nextRoot = next && lowest(next.now, false, next.d.steps);
-  const edge = (x, end) => { if (!x || !x.now.n.length) return null; const g = groups(x.now.n); return g[end ? g.length - 1 : 0].map(n => n.p); };
-  const prevEdge = edge(prev, true), nextEdge = edge(next, false), srcMean = src.now.n.length ? src.now.n.reduce((a, n) => a + n.p, 0) / src.now.n.length : 62;
-  const srcOn = new Set(src.now.n.map(n => Math.floor(n.s))), srcSig = signature(src.now);
-  let role = ctx.role || any(Object.keys(ROLES[where])); // chosen once, so every kind of piece gets its turn
-  const make = () => {
-    const melts = []; while (melts.length < melt) { const m = any(Object.keys(MELTS).filter(k => type !== 'chords' || !['mirror', 'giant'].includes(k))); if (!melts.includes(m)) melts.push(m); }
-    const maxLen = S.bars === 2 ? 2 : 4, plan = any((melts.includes('room') ? PLANS.wild : PLANS[feel]).map(x => x.split(' ')).filter(x => x.length <= maxLen));
-    const d = {type, root: fam, ton, steps: L, bars: S.bars, plan}, own = ['answer', 'peek'].includes(role) || role === 'breath' && rnd() < .5, rh = own ? relatives[0] || any(relatives) : role === 'lift' ? any(relatives.slice(0, 2)) : any(relatives.length > 1 ? relatives.slice(1) : relatives);
-    let ev = fit(rh[0], rh[1], L).map(e => ({...e}));
-    // Rhythm from one place, tune from another.
-    let tune = null; if (type === 'melody' && (role === 'sibling' || role === 'side' || rnd() < .35)) { tune = any(relatives.filter(x => x !== rh).concat([rh])); const q = tune[0], k = Math.floor(rnd() * 3); ev = ev.map((e, i) => ({...e, x: q[(i + k) % q.length].x})); }
-    if (type === 'melody') { const sh = role === 'lift' ? 2 : any([-2, -1, 0, 0, 1, 2]); ev = ev.map(e => ({...e, x: e.x + sh})); }
-    for (const m of melts) ev = MELTS[m][1](ev, L, type);
-    if (role === 'peek') { const t = ev.filter(e => e.s % 32 >= 16); if (t.length) ev = t; ev = ev.map(e => ({...e, v: e.v * .85})); }
-    if (role === 'runway') ev = ev.filter((e, i) => e.s >= L / 2 || i % 2 === 0).map(e => ({...e, v: Math.min(1, e.v * (.7 + .4 * e.s / L))}));
-    if (role === 'breath') { const o = []; for (const e of ev) if (!o.length || e.s - o.at(-1).s >= (type === 'bass' ? 5 : 6)) o.push({...e, sl: false}); ev = o.map((e, i) => ({...e, l: Math.max(e.l, Math.min((o[i + 1]?.s ?? L) - e.s - .5, type === 'bass' ? 5 : 9))})); }
-    if (!ev.length) return null;
-    // Half of the time a repeated phrase gets a different ending.
-    if (type !== 'chords' && L === 64 && rnd() < .5) { const t = any([-2, -1, 1, 2]); ev = ev.map(e => e.s >= 56 ? {...e, x: e.x + (type === 'bass' ? 0 : t)} : e); }
-    const scale = SC.map(x => mod(x + ton, 12)), tones = s => { const [o, q] = CH[chordAt(d, s)]; return TONES[feel][q].map(x => mod(x + o + ton, 12)); };
-    let n;
-    if (type === 'bass') n = ev.map(e => { const pr = rootAt(d, e.s), [, q] = CH[chordAt(d, e.s)]; let p = rootOf(pr) + e.x; if (mod(e.x, 12)) p = snap(p, [...new Set([...scale, ...tones(e.s), mod(pr + 7, 12)])].filter(x => mod(x - pr, 12) !== 1 || q === 'v')); while (p < 26) p += 12; while (p > 57) p -= 12; return {s: e.s, p, l: e.l, v: e.v, sl: !!e.sl}; });
-    else if (type === 'melody') {
-      const near = prevEdge ? prevEdge.at(-1) : nextEdge ? nextEdge.at(-1) : srcMean; n = ev.map(e => { let p = fromDeg(e.x, ton); if (e.l >= 1.8 || e.s % 8 === 0) p = snap(p, tones(e.s)); return {s: e.s, p, l: e.l, v: e.v, sl: false}; });
-      const mean = n.reduce((a, x) => a + x.p, 0) / n.length, goal = (srcMean + near) / 2 + (role === 'lift' ? 5 : 0), oct = Math.round((goal - mean) / 12) * 12; n = n.map(x => { let p = x.p + oct; while (p < 52) p += 12; while (p > 86) p -= 12; return {...x, p}; });
-    } else {
-      let last = prevEdge || nextEdge, mem = {}; const mid = Math.max(56, Math.min(66, srcMean + (role === 'lift' ? 4 : 0)));
-      n = ev.flatMap(e => { const k = Math.min(plan.length - 1, Math.floor(e.s / L * plan.length)); if (!mem[k]) { const [o, q] = CH[plan[k]]; if (feel === 'shape') { const b = 48 + mod(ton + o, 12); mem[k] = TONES.shape[q].map(x => b + x - (b > 54 ? 12 : 0)); } else mem[k] = voicing(tones(e.s), last, mid, fam === 'topnote'); last = mem[k]; } const end = (k + 1) * L / plan.length; return mem[k].map(p => ({s: e.s, p, l: Math.max(.5, Math.min(e.l, end - e.s - .4)), v: e.v, sl: false})); });
-      // A long chord that straddles a change is struck again on the new one.
-      plan.forEach((_, k) => { const at = k * L / plan.length; if (k && !ev.some(e => e.s >= at && e.s < at + L / plan.length)) { const [o, q] = CH[plan[k]], c = feel === 'shape' ? TONES.shape[q].map(x => 48 + mod(ton + o, 12) + x) : voicing(TONES[feel][q].map(x => mod(x + o + ton, 12)), last, mid, false); last = c; n.push(...c.map(p => ({s: at, p, l: L / plan.length - 1, v: .65, sl: false}))); } });
-    }
-    // Make the last note lean on the first note of what follows.
-    let leaned = false; if (next && nextEdge && type !== 'chords' && role !== 'breath') { const t = type === 'bass' ? nextEdge[0] : nextEdge.at(-1), side = [t - 2, t + 2, t - 1, t + 1, t + 3].filter(p => scale.includes(mod(p, 12)) && p >= 26); let z = n.at(-1); if (z.s < L - 4) { z = {s: L - 2, p: t, l: 1.5, v: .7, sl: false}; n.push(z); } z.p = side.length ? side[0] : t; leaned = true; }
-    // Backing in the neighbour's manner, on the new chords.
-    const low = src.now.b.filter(x => x.p < 50), high = src.now.b.filter(x => x.p >= 50), seg = L / plan.length, b = [];
-    if (low.length) { const bass = s => fam === 'pedal' ? rootOf(ton) + (ton < 4 ? 12 : 0) : (x => x < 28 ? x + 12 : x)(rootOf(rootAt(d, s))); if (low.some(x => x.l >= 6)) plan.forEach((_, k) => b.push({s: k * seg, p: bass(k * seg), l: seg - 1.5, v: .75, sl: false})); else for (const x of low) b.push({...x, p: bass(x.s)}); }
-    if (high.length) { let last = groups(high)[0].map(x => x.p); const short = high.every(x => x.l < 4); plan.forEach((c, k) => { const [o, q] = CH[c]; last = voicing(TONES[feel === 'shape' ? 'deep' : feel][q].map(x => mod(x + o + ton, 12)), last, 60, false); const at = short ? k * seg + 4 : k * seg; b.push(...last.map(p => ({s: at, p, l: short ? 1 : seg - 1.5, v: .43, sl: false}))); }); }
-    const air = role === 'peek' || role === 'breath', base = S.drums.replace('Air', ''), names = plan.filter((c, i) => c !== plan[i - 1]).map(c => NAMES[mod(ton + CH[c][0], 12)] + ('mv'.includes(CH[c][1]) ? 'm' : ''));
-    const name = any(NAMES1) + ' ' + any(NAMES2);
-    Object.assign(d, {id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, bpm: ctx.bpm || S.bpm, drums: base + (air ? 'Air' : ''), sw: S.sw, key: S.key, echo: S.echo, n, bed: b, role, where, melt, sounds: S.sounds, live: S.live,
-      why: [ROLES[where][role], ...melts.map(m => MELTS[m][0]), own ? '' : rh[2] === 'a new cell' ? '' : rh[2] === 'its neighbour' ? '' : `The rhythm is borrowed from ${rh[2]}.`, `It moves over ${names.join(', ')}.`, leaned ? 'The last note leans into the next piece.' : ''].filter(Boolean).join(' ')});
-    d.tw = GENERIC[type]; const now = current(d), sig = signature(now); if (!now.n.length) return null;
-    // Score the join, the contrast and the clashes.
-    let k = rnd() * 2.5; if (avoid.has(sig)) k -= 50; if (sig === srcSig) k -= 50;
-    const on = new Set(now.n.map(x => Math.floor(x.s))), both = [...on].filter(x => srcOn.has(x)).length / new Set([...on, ...srcOn]).size; if (!own && both > .9) k -= 3; if (both < .12 && !melt) k -= 1.5;
-    const r0 = mod(ton + CH[plan[0]][0], 12), r1 = mod(ton + CH[plan.at(-1)][0], 12); if (prevRoot != null) k += r0 === prevRoot ? -1.5 : 1; if (nextRoot != null) { const m = mod(nextRoot - r1, 12); k += {0: -2, 5: 2, 2: 2, 11: 1.5, 7: 1, 4: 1}[m] ?? 0; }
-    if (type !== 'chords') { const f = now.n[0].p, j = prevEdge ? Math.abs(f - prevEdge.at(-1)) : 4; k -= j > 12 ? 3 : j > 7 ? 1 : 0; let jumps = 0; now.n.forEach((x, i) => { if (i && Math.abs(x.p - now.n[i - 1].p) > 12) jumps++; }); k -= jumps * (melt ? .3 : 1.5); if (new Set(now.n.map(x => x.p)).size < 3 && !['rolling', 'onenote'].includes(fam)) k -= 1.5; }
-    for (const x of now.n) for (const y of now.b) if (x.l >= 1.4 && x.s < y.s + y.l && y.s < x.s + x.l) { const g = mod(x.p - y.p, 12); if (g === 1 || (g === 11 && type === 'melody' && !tones(x.s).includes(mod(x.p, 12)))) k -= melt ? .4 : 1.2; }
-    return {k, d, sig};
-  };
-  let best = null; for (let i = 0; i < 28; i++) { const c = make(); if (c && (!best || c.k > best.k)) best = c; }
-  // This kind of piece has run dry: let another kind have a go rather than repeat.
-  for (let i = 0; i < 60 && best.k < -20; i++) { role = any(Object.keys(ROLES[where])); const c = make(); if (c && c.k > best.k) best = c; }
-  return best.d;
-}
 for (const d of IDEAS) d.ton = TONIC[d.id];
+// Every piece as an idea in its own key; the 15 themselves can also turn up inside a related puzzle.
+const PIECES = IDEAS.flatMap(d => WRITTEN[d.id].map(([where, name, why, n, ch, air], i) => ({pid: d.id + '-' + i, fam: d.id, type: d.type, where, name, why, n, bed: backing(d.id, ch, d.steps), chords: ch, air: !!air, steps: d.steps, bars: d.bars, ton: d.ton, live: d.live})))
+  .concat(IDEAS.map(d => ({pid: d.id, fam: d.id, type: d.type, where: 'like', guest: true, name: d.name, why: `“${d.name}”, moved into your key.`, n: d.n, bed: d.bed, chords: '', air: false, steps: d.steps, bars: d.bars, ton: d.ton, live: d.live})));
+const signature = now => JSON.stringify(now.n.map(n => [+n.s.toFixed(2), n.p]));
+// A written piece as part of this puzzle: moved to its key, with its beat, swing and echo.
+function place(p, home, bpm) {
+  let by = mod(home.ton - p.ton + 6, 12) - 6; if (Math.min(...p.n.map(n => n.p)) + by < 26) by += 12; if (p.type === 'bass' && Math.max(...p.n.map(n => n.p)) + by > 55) by -= Math.min(...p.n.map(n => n.p)) + by - 12 >= 26 ? 12 : 0;
+  const names = p.type !== 'chords' && p.chords ? ` Chords: ${p.chords.split(' ').filter((c, i, a) => c !== a[i - 1]).map(c => { const x = parse(c); return NAMES[mod(x.pc + by, 12)] + x.q; }).join(', ')}.` : '';
+  return {id: p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), pid: p.pid, root: home.root || home.id, type: p.type, name: p.name, why: p.why + names, bpm, bars: p.bars, steps: p.steps, drums: home.drums.replace('Air', '') + (p.air ? 'Air' : ''), sw: home.sw, key: home.key, echo: home.echo, ton: home.ton, sounds: home.sounds, live: p.live, where: p.where,
+    n: p.n.map(n => ({...n, p: n.p + by})), bed: p.bed.map(n => { let q = n.p + by; if (n.p < 50) { while (q < 28) q += 12; while (q > 43) q -= 12; } return {...n, p: q}; }), tw: GENERIC[p.type]};
+}
+const edgeOf = (x, end) => { if (!x || !x.now.n.length) return null; const g = groups(x.now.n); return Math.max(...g[end ? g.length - 1 : 0].map(n => n.p)); };
+const floorOf = (x, end) => { if (!x) return null; const w = [...x.now.b, ...x.now.n].filter(n => end ? n.s + n.l > x.d.steps - 10 : n.s < 8); return w.length ? mod(w.reduce((a, b) => b.p < a.p ? b : a).p, 12) : null; };
+// ctx: {home: any idea of this puzzle, where, prev, next: {d, now}, used: {pid: times}, seed 0..1, bpm}. Least-heard pieces first, then the best join.
+function suggest({home, where, prev, next, used = {}, seed = 0, bpm}) {
+  const fam = home.root || home.id, fams = [fam, ...LIKE[fam]], type = home.type;
+  const pool = PIECES.filter(p => p.type === type && fams.includes(p.fam) && p.pid !== fam).filter(p => where === 'like' || p.where === where || p.where === 'like');
+  const least = Math.min(...pool.map(p => used[p.pid] || 0)); let best, top = -1e9;
+  pool.filter(p => (used[p.pid] || 0) === least).forEach((p, i) => {
+    const d = place(p, home, bpm || home.bpm), x = {d, now: current(d)}, wob = Math.sin((seed * 1000 + 1) * (i + 3) * 12.9898) * 43758.5453; let k = (wob - Math.floor(wob)) * 2.2;
+    k += p.fam === fam ? 2.6 : 0; k += p.where === where ? 1.6 : where === 'like' && p.where === 'before' ? -2 : 0; if (p.air && (where === 'like' || (where === 'after' && prev?.d.drums.endsWith('Air')) || (next?.d.drums.endsWith('Air')))) k -= 2;
+    for (const [a, b] of [[prev, x], [x, next]]) { if (!a || !b) continue; const j = Math.abs(edgeOf(a, true) - edgeOf(b, false)), m = mod(floorOf(b, false) - floorOf(a, true), 12); k -= j > 12 ? 2.5 : j > 7 ? .8 : 0; k += {0: -.3, 5: .9, 2: .7, 11: .7, 7: .4, 4: .4}[m] ?? 0; }
+    if (k > top) { top = k; best = d; }
+  });
+  best.round = least; return best;
+}
+// Melting takes the piece you have and bends it. One bend per press, never the same twice in a row.
+const MELTS = {
+  clocks: ['Time melted: everything is stretched by half.', (e, L) => e.map(x => ({...x, s: x.s * 1.5, l: x.l * 1.5})).filter(x => x.s < L)],
+  limp: ['It limps now: 13 steps against a beat of 16.', (e, L) => { const a = e.filter(x => x.s < 13), o = []; for (let r = 0; r < L; r += 13) o.push(...a.map(x => ({...x, s: x.s + r})).filter(x => x.s < L)); return o; }],
+  back: ['It plays backwards.', (e, L) => e.map(x => ({...x, sl: false, s: Math.max(0, L - x.s - Math.max(1, Math.round(x.l)))}))],
+  mirror: ['Up is down.', (e, L, ton) => { const ps = e.map(x => x.p).sort((a, b) => a - b), m = ps[ps.length >> 1]; return e.map(x => { let p = 2 * m - x.p; while (!SC.includes(mod(p - ton, 12))) p--; while (p < 26) p += 12; return {...x, p}; }); }],
+  giant: ['Every third note grew very tall.', e => { const g = groups(e); return g.flatMap((q, i) => i % 3 === 1 ? q.map(x => ({...x, p: x.p + 12})) : q); }],
+  room: ['Halfway through, everything walks into another room: a different key, same furniture.', e => e],
+};
+function melt(d, now, seed = 0) {
+  const L = d.steps, was = d.melts || []; let left = Object.keys(MELTS).filter(k => !was.includes(k) && !(d.type === 'chords' && k === 'mirror')); if (!left.length) left = Object.keys(MELTS).filter(k => k !== was.at(-1) && !(d.type === 'chords' && k === 'mirror'));
+  const from = Math.floor(seed * left.length), order = [...left.slice(from), ...left.slice(0, from)]; for (const k of Object.keys(MELTS)) if (!order.includes(k) && !(d.type === 'chords' && k === 'mirror')) order.push(k); // the rest only if nothing fresh changes it
+  for (const k of order) {
+    const by = [3, -2, 4, 1][Math.floor(seed * 97) % 4], move = a => k === 'room' ? a.map(x => x.s >= L / 2 ? {...x, p: x.p + (x.p + by < 26 ? by + 12 : by)} : x) : a;
+    const out = {...d, id: (d.id + '-melted').replace(/(-melted)+$/, '-melted'), pid: d.pid || d.id, root: d.root || d.id, name: d.name, why: MELTS[k][0] + ' ' + (was.length ? `That makes ${was.length + 1} bends so far.` : 'Everything else is as it was.'), melts: [...was, k], n: move(MELTS[k][1](now.n, L, d.ton)), bed: move(now.b), tw: GENERIC[d.type]};
+    if (out.n.some(x => x.p > 100)) continue; const x = current(out); if (x.n.length && signature(x) !== signature(now)) return out;
+  }
+  return {...d, melts: was};
+}
 // The chain as one long idea, for MIDI. parts: [{d, now}]
 function chain(parts) { let at = 0; const n = [], b = []; for (const {d, now} of parts) { const put = (to, a) => a.forEach(x => to.push({...x, s: x.s + at, l: Math.min(x.l, d.steps - x.s)})); put(n, now.n); put(b, now.b); at += d.steps; } return {d: {id: 'puzzle', steps: at, sw: parts[0].d.sw}, now: {n, b}}; }
 
@@ -527,7 +620,7 @@ function midiFile(d, now, bpm, withBed) {
   const tr = [track(d.id, now.n, true)]; if (withBed && now.b.length) tr.push(track('backing', now.b));
   return new Uint8Array([...str('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length, 1, 224, ...tr.flat()]);
 }
-return {suggest, chain, renderChain, signature, GENERIC, ROLES, TONIC, IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
+return {suggest, melt, place, PIECES, chain, renderChain, signature, GENERIC, TONIC, IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
 })();
 /* tidbits-engine:end */
 </script>
@@ -543,7 +636,7 @@ const say = x => { $('said').textContent = x; $('told').textContent = ''; }, tel
 const take = i => pz[i].takes[pz[i].at];
 const part = i => { const k = take(i); return {d: k.d, now: TB.current(k.d, k.on, k.base), sound: k.sound, bpm: st.bpm, drums: st.drums, bed: st.bed}; };
 const refresh = () => { st.now = TB.current(st.d, st.on, st.base); Object.assign(take(sel), {on: [...st.on], base: st.base, sound: st.sound}); draw(); strip(); store(); };
-function store() { try { if (pz.length > 1) localStorage.setItem(KEEP, JSON.stringify({bpm: st.bpm, pz: pz.map(p => ({at: 0, takes: [p.takes[p.at]]}))})); } catch { /* private mode */ } }
+function store() { try { if (pz.length > 1) localStorage.setItem(KEEP, JSON.stringify({bpm: st.bpm, pz: pz.map(p => ({at: 0, where: p.where, takes: [p.takes[p.at]]}))})); } catch { /* private mode */ } }
 function recall() { try { const x = JSON.parse(localStorage.getItem(KEEP)); for (const p of x.pz) for (const t of p.takes) { const o = TB.IDEAS.find(d => d.id === t.d.id); t.d = o || {...t.d, tw: TB.GENERIC[t.d.type]}; TB.current(t.d, t.on, t.base); } return x.pz.length > 1 ? x : null; } catch { return null; } }
 
 // Show one version of one piece.
@@ -562,26 +655,26 @@ const fresh = (d, sound) => ({d, on: [], base: null, sound: sound || d.sounds[0]
 // Start over from one of the 15. A puzzle in progress is put aside, not lost.
 function pick(d) {
   if (pz.length > 1) { stash = {pz, sel, bpm: st.bpm}; tell('Your puzzle is put aside.'); } else say('');
-  $('restore').hidden = !stash; pz = [{takes: [fresh(d)], at: 0}]; sel = 0; st.bpm = d.bpm; view = null; history.replaceState(null, '', '#' + d.id); show(take(0));
+  $('restore').hidden = !stash; pz = [{takes: [fresh(d)], at: 0}]; sel = 0; for (const k in heard) delete heard[k]; st.bpm = d.bpm; view = null; history.replaceState(null, '', '#' + d.id); show(take(0));
   if (playing) { stop(); start('piece'); }
 }
 function select(i) { sel = i; view = null; show(take(i)); if (playing === 'piece') { stop(); start('piece'); } }
 function another() { if (!bag.length) bag = TB.IDEAS.filter(d => d !== st.d).sort(() => Math.random() - .5); pick(bag.pop()); }
 function tempo() { $('bpmText').textContent = st.bpm + ' BPM'; if (rig) rig.tempo(st.bpm); }
 
-const seed = () => Math.floor(Math.random() * 2 ** 32), sigs = () => pz.flatMap(p => p.takes.map(k => TB.signature(TB.current(k.d, k.on, k.base))));
+// How often each written piece has been heard since this puzzle began, so new ones come first.
+const heard = {}, hear = d => { heard[d.pid] = (heard[d.pid] || 0) + 1; };
 function add(where) {
-  const i = where === 'before' ? sel : sel + 1, src = part(sel), d = TB.suggest({src, where, prev: i > 0 ? part(i - 1) : null, next: i < pz.length ? part(i) : null, seed: seed(), avoid: sigs(), bpm: st.bpm});
+  const i = where === 'before' ? sel : sel + 1, d = TB.suggest({home: st.d, where, prev: i > 0 ? part(i - 1) : null, next: i < pz.length ? part(i) : null, used: heard, seed: Math.random(), bpm: st.bpm}); hear(d);
   pz.splice(i, 0, {takes: [fresh(d, st.sound)], at: 0, where}); sel = i; view = null; show(take(i)); tell(where === 'before' ? 'Playing it into yours.' : 'Playing yours into it.');
   stop(); start('puzzle', where === 'before' ? i : i - 1); $('strip').querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'});
 }
-// A new version in the same place, from the same family. Melting goes one step stranger each time.
-function again(melt) {
-  const p = pz[sel], k = take(sel), g = !!k.d.role, prev = sel ? part(sel - 1) : null, next = sel < pz.length - 1 ? part(sel + 1) : null;
-  const src = g && k.d.where === 'before' && next || g && k.d.where === 'after' && prev || part(sel), like = !g || src.d === k.d;
-  const d = TB.suggest({src: melt ? part(sel) : src, where: like ? 'like' : k.d.where, role: like ? 'sibling' : k.d.role, prev, next, melt: melt ? Math.min(3, (k.d.melt || 0) + 1) : 0, seed: seed(), avoid: sigs(), bpm: st.bpm});
-  p.takes.splice(p.at + 1); p.takes.push(fresh(d, st.sound)); p.at++; view = null; show(take(sel)); tell(melt ? 'Melted. Press it again to go further.' : 'Same family, new version.');
-  const mode = pz.length > 1 ? 'puzzle' : 'piece'; stop(); start(mode, d.where === 'before' || !sel ? sel : sel - 1);
+// Another written piece for the same spot, or a bend in the one that is there.
+function again(bend) {
+  const p = pz[sel], where = p.where || 'like', d = bend ? TB.melt(st.d, st.now, Math.random()) : TB.suggest({home: st.d, where, prev: sel ? part(sel - 1) : null, next: sel < pz.length - 1 ? part(sel + 1) : null, used: heard, seed: Math.random(), bpm: st.bpm});
+  if (!bend) hear(d); p.takes.splice(p.at + 1); p.takes.push(fresh(d, st.sound)); p.at++; view = null; show(take(sel));
+  tell(bend ? 'Melted. Press it again to go further.' : d.round ? 'You have heard them all for this spot. Going round again.' : 'Same family, another piece.');
+  const mode = pz.length > 1 ? 'puzzle' : 'piece'; stop(); start(mode, where === 'before' || !sel ? sel : sel - 1);
 }
 function strip() {
   const box = $('strip'), x = box.scrollLeft; $('puzzle').dataset.n = pz.length; box.innerHTML = '';

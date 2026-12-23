@@ -32,34 +32,31 @@ for (const d of TB.IDEAS) {
 }
 console.log(`PASS 15 ideas, ${states} twist combinations, MIDI round trip.`);
 
-// The puzzle: suggestions before, after and "like this", plain and melted, for every idea, and chains of them.
+// The puzzle: every written piece, every key it can be moved to, the order it is dealt in, melting, and chains.
 {
-  let made = 0, near = 0, joins = 0; const S = [0, 2, 3, 5, 7, 8, 10];
-  const check = (d, src, tag, melt) => {
-    const now = TB.current(d); made++; assert.ok(now.n.length, tag + ' is empty'); assert.equal(d.steps, src.d.steps); assert.equal(d.type, src.d.type);
-    for (const n of [...now.n, ...now.b]) { assert.ok(Number.isFinite(n.p) && n.p >= 24 && n.p <= 100 && n.v > 0 && n.v <= 1 && n.l > 0 && n.s >= 0 && n.s < d.steps, `${tag} ${JSON.stringify(n)}`); }
-    // Unmelted pieces stay in the key, apart from the borrowed chords of the dominant, the flat second and the moved hand shape.
-    if (!melt && d.root !== 'shape' && !d.plan.some(c => ['V', 'II'].includes(c))) for (const n of now.n) assert.ok(S.includes(((n.p - d.ton) % 12 + 12) % 12), `${tag} leaves the key: ${n.p} over ${d.plan}`);
-    if (d.type === 'chords') { const g = {}; for (const n of now.n) (g[n.s] ??= []).push(n.p); for (const c of Object.values(g)) assert.ok(c.length >= 3 && Math.max(...c) - Math.min(...c) <= 14, tag + ' voicing ' + c); }
-    assert.notEqual(TB.signature(now), TB.signature(src.now), tag + ' repeats its neighbour'); for (let m = 1; m < 8; m++) assert.ok(TB.current(d, [m & 1, m & 2, m & 4]).n.length, tag); return {d, now};
-  };
+  const S = [0, 2, 3, 5, 7, 8, 10], m12 = x => (x % 12 + 12) % 12, audit = process.argv.includes('--audit'); let placed = 0, bends = 0;
+  assert.equal(TB.PIECES.length, 120); assert.equal(new Set(TB.PIECES.map(p => p.name)).size, 120); const sigs = new Set();
+  const sound = (d, tag) => { const now = TB.current(d); assert.ok(now.n.length, tag + ' is empty'); for (const n of [...now.n, ...now.b]) assert.ok(Number.isFinite(n.p) && n.p >= 24 && n.p <= 100 && n.v > 0 && n.v <= 1 && n.l > 0 && n.s >= 0 && n.s < d.steps, `${tag} ${JSON.stringify(n)}`); return now; };
+  for (const p of TB.PIECES) {
+    const now = TB.current({...p, tw: [], bed: p.bed}), key = p.fam + JSON.stringify(now.n); assert.ok(!sigs.has(key), p.name + ' is written twice'); sigs.add(key); assert.equal(now.n.length, p.n.length, p.name + ' loses notes');
+    for (const n of p.n) assert.ok(n.s + n.l <= p.steps + .01, `${p.name} runs over the end at ${n.s}`);
+    // A held note must not sit a semitone above, or a major seventh under, what is held in the backing.
+    const rub = []; for (const x of now.n) for (const y of now.b) { const o = Math.min(x.s + x.l, y.s + y.l) - Math.max(x.s, y.s), g = m12(x.p - y.p); if (o >= 2.5 && (x.p > y.p ? g === 1 : m12(y.p - x.p) === 1)) rub.push(`${x.s}:${TB.label(x.p)}/${TB.label(y.p)}`); }
+    if (audit) { const out = [...new Set(p.n.filter(n => !S.includes(m12(n.p - p.ton))).map(n => n.s + ':' + TB.label(n.p)))]; if (rub.length || out.length) console.log(p.fam, '|', p.name, '| rubs', rub.join(' ') || '-', '| outside the key', out.join(' ') || '-'); }
+    else assert.equal(rub.length, 0, `${p.name} rubs: ${rub}`);
+    for (const home of TB.IDEAS.filter(d => d.type === p.type)) { const d = TB.place(p, home, 120), x = sound(d, p.name + ' in ' + home.key); placed++; assert.equal(x.n.length, now.n.length); assert.ok(d.n.every((n, i) => n.p - p.n[i].p === d.n[0].p - p.n[0].p), 'moved as a whole'); if (d.type === 'bass') assert.ok(Math.max(...d.n.map(n => n.p)) <= 60, p.name + ' too high for a bass'); for (let m = 1; m < 8; m++) assert.ok(TB.current(d, [m & 1, m & 2, m & 4]).n.length); }
+  }
   for (const d0 of TB.IDEAS) {
     const src = {d: d0, now: TB.current(d0)};
-    for (const where of ['before', 'after', 'like']) for (let melt = 0; melt < 4; melt++) {
-      const seen = new Set(), avoid = [];
-      for (let seed = 1; seed <= 12; seed++) {
-        const c = {src, where, prev: where === 'after' ? src : null, next: where === 'before' ? src : null, melt, seed, avoid: [...avoid]}, d = TB.suggest(c), x = check(d, src, `${d0.id} ${where} melt ${melt} seed ${seed}`, melt);
-        assert.equal(TB.signature(TB.current(TB.suggest(c))), TB.signature(x.now), 'same seed, same piece'); avoid.push(TB.signature(x.now)); seen.add(TB.signature(x.now));
-        if (!melt && d0.type !== 'chords' && where !== 'like') { joins++; const [a, b] = where === 'after' ? [src.now, x.now] : [x.now, src.now]; if (Math.abs(a.n.at(-1).p - b.n[0].p) <= 12) near++; }
-      }
-      assert.ok(seen.size >= 11, `${d0.id} ${where}: only ${seen.size} of 12 differ`);
+    for (const where of ['before', 'after', 'like']) {
+      const used = {}, dealt = []; for (let i = 0; i < 40; i++) { const d = TB.suggest({home: d0, where, prev: where === 'after' ? src : null, next: where === 'before' ? src : null, used, seed: (i * .37) % 1, bpm: 120}); if (d.round) break; assert.equal(d.root, d0.id); assert.equal(d.ton, d0.ton); used[d.pid] = (used[d.pid] || 0) + 1; dealt.push(d.pid); }
+      assert.equal(new Set(dealt).size, dealt.length); assert.ok(dealt.length >= 11, `${d0.id} ${where}: ${dealt.length}`); assert.ok(dealt[0].startsWith(d0.id + '-'), `${d0.id} ${where} starts with ${dealt[0]}`);
     }
-    // Grow a chain of eight, each piece from its neighbour, and write it as one MIDI file.
-    let ch = [src]; for (let i = 0; i < 7; i++) { const before = i % 3 === 2, s = before ? ch[0] : ch.at(-1), d = TB.suggest({src: s, where: before ? 'before' : 'after', prev: before ? null : s, next: before ? s : null, melt: 0, seed: 99 + i}); const x = check(d, s, d0.id + ' chain ' + i, 0); before ? ch.unshift(x) : ch.push(x); }
-    const c = TB.chain(ch); assert.equal(c.d.steps, d0.steps * 8); assert.equal(c.now.n.length, ch.reduce((a, x) => a + x.now.n.length, 0)); assert.ok(TB.midiFile(c.d, c.now, 120, true).length > 200);
+    for (const p of [d0, ...TB.PIECES.filter(p => p.fam === d0.id && !p.guest).map(p => TB.place(p, d0, 120))]) for (let k = 0; k < 6; k++) { let d = p; for (let i = 0; i < 4; i++) { const was = TB.current(d); d = TB.melt(d, was, (k / 6 + i * .13) % 1); assert.notEqual(TB.signature(sound(d, p.name + ' melted')), TB.signature(was), p.name + ' melt does nothing: ' + d.melts); bends++; } }
+    let ch = [src]; const used = {}; for (let i = 0; i < 7; i++) { const b = i % 3 === 2, d = TB.suggest({home: d0, where: b ? 'before' : 'after', prev: b ? null : ch.at(-1), next: b ? ch[0] : null, used, seed: i / 7, bpm: 120}); used[d.pid] = 1; const x = {d, now: TB.current(d)}; b ? ch.unshift(x) : ch.push(x); }
+    const c = TB.chain(ch); assert.equal(c.d.steps, ch.reduce((a, x) => a + x.d.steps, 0)); assert.equal(c.now.n.length, ch.reduce((a, x) => a + x.now.n.length, 0)); assert.ok(TB.midiFile(c.d, c.now, 120, true).length > 200);
   }
-  assert.ok(near / joins > .95, `joins within an octave: ${near}/${joins}`);
-  console.log(`PASS puzzle: ${made} pieces, ${near}/${joins} joins within an octave, 15 chains of eight.`);
+  console.log(`PASS puzzle: 105 written pieces, ${placed} placements, ${bends} melts, 15 chains of eight.`);
 }
 
 if (process.argv.includes('--browser')) {
@@ -78,7 +75,7 @@ if (process.argv.includes('--browser')) {
       let e = 0, pk = 0, bad = 0; for (let i = 0; i < L.length; i++) { e += L[i] ** 2 + R[i] ** 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); if (!Number.isFinite(L[i])) bad++; }
       out.push({id: d.id, mode, loud: +loud(L, R).toFixed(1), rms: +(10 * Math.log10(e / L.length / 2)).toFixed(1), peak: +pk.toFixed(2), seam: +Math.abs(L[0] - L.at(-1)).toFixed(3), bad});
     } };
-    for (const id of ['offbeat', 'two', 'leap']) { const d0 = TB.IDEAS.find(d => d.id === id), src = {d: d0, now: TB.current(d0)}, parts = [d0, TB.suggest({src, prev: src, where: 'after', seed: 5}), TB.suggest({src, prev: src, where: 'after', seed: 6, melt: 2})].map(d => ({d, now: TB.current(d), bpm: d0.bpm, sound: d0.sounds[0], drums: true, bed: true})), [L, R] = await TB.renderChain(parts); let e = 0, pk = 0, bad = 0; for (let i = 0; i < L.length; i++) { e += L[i] ** 2 + R[i] ** 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); if (!Number.isFinite(L[i])) bad++; } out.push({id, mode: 'solo', loud: 0, rms: +(10 * Math.log10(e / L.length / 2)).toFixed(1), peak: +(pk / 1.6).toFixed(2), seam: 0, bad}); }
+    for (const id of ['offbeat', 'two', 'leap']) { const d0 = TB.IDEAS.find(d => d.id === id), src = {d: d0, now: TB.current(d0)}, parts = [d0, TB.suggest({home: d0, prev: src, where: 'after', seed: .5}), TB.melt(d0, src.now, .2)].map(d => ({d, now: TB.current(d), bpm: d0.bpm, sound: d0.sounds[0], drums: true, bed: true})), [L, R] = await TB.renderChain(parts); let e = 0, pk = 0, bad = 0; for (let i = 0; i < L.length; i++) { e += L[i] ** 2 + R[i] ** 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); if (!Number.isFinite(L[i])) bad++; } out.push({id, mode: 'solo', loud: 0, rms: +(10 * Math.log10(e / L.length / 2)).toFixed(1), peak: +(pk / 1.6).toFixed(2), seam: 0, bad}); }
     await Promise.all([1, 2, 3, 4].map(worker)); // four renders at a time
     return out;
   });
@@ -107,7 +104,7 @@ if (process.argv.includes('--browser')) {
   await page.click('#play'); assert.equal(await get(() => TIDBITS.playing), ''); const pzl = () => get(() => TIDBITS.pz.length), nm = () => page.textContent('#name'), first = await nm();
   await page.click('#after'); assert.equal(await pzl(), 2); assert.equal(await get(() => TIDBITS.sel), 1); assert.equal(await get(() => TIDBITS.playing), 'puzzle'); assert.notEqual(await nm(), first);
   await page.keyboard.press('b'); assert.equal(await pzl(), 3); assert.equal(await get(() => TIDBITS.sel), 1);
-  const sg = () => get(() => TB.signature(TIDBITS.st.now)), s1 = await sg(); await page.click('#like'); assert.notEqual(await sg(), s1); await page.click('#melt'); assert.equal(await get(() => TIDBITS.st.d.melt), 1); await page.click('#undo'); await page.click('#undo'); assert.equal(await sg(), s1); assert.ok(await page.isHidden('#undo'));
+  const sg = () => get(() => TB.signature(TIDBITS.st.now)), s1 = await sg(); await page.click('#like'); assert.notEqual(await sg(), s1); await page.click('#melt'); assert.equal(await get(() => TIDBITS.st.d.melts.length), 1); await page.click('#undo'); await page.click('#undo'); assert.equal(await sg(), s1); assert.ok(await page.isHidden('#undo'));
   await page.click('.tile >> nth=0'); assert.equal(await nm(), first); await page.waitForTimeout(500); assert.equal(await page.locator('.tile.playing').count(), 1); if (shots) await page.screenshot({path: shots + '/tidbits-puzzle.png', fullPage: true});
   for (const id of ['midiAll', 'wavAll']) { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)]); assert.ok(fs.statSync(await dl.path()).size > 200, id); }
   await page.keyboard.press('n'); assert.equal(await pzl(), 1); await page.click('#restore'); assert.equal(await pzl(), 3); await page.reload(); assert.equal(await pzl(), 1); await page.click('#restore'); assert.equal(await pzl(), 3); await page.click('#remove'); assert.equal(await pzl(), 2);
