@@ -12,6 +12,8 @@ export const SECTIONS = [
     title: 'Write ideas',
     blurb: 'Studios that generate, edit and export MIDI. Start here when you want notes to drag into Ableton.',
     pages: [
+      {file: 'tidbits.html', title: 'Tidbits — 15 things to steal', edition: 'New', badge: 'Start here',
+        text: 'Five basslines, five chord moves and five melodies. One at a time: hear it, see it, mess with it, and take it to Ableton by hand, as a WAV loop or as MIDI. Another one is a keypress away.'},
       {file: 'arrangement-studio.html', title: 'Forma — Arrangement Studio', edition: 'New', badge: 'Arrange',
         text: 'Build a track around your loop. Drag and resize sections, draw energy, tension and silence, stack 156 transition ideas, analyze reference audio and export MIDI, CC curves and WAV samples for Live. Send a four-bar phrase from Forma with Arrange.',
         src: 'arrangement-studio-src'},

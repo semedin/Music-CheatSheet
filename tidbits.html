@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidbits: 15 things to steal</title>
+<style>
+:root{--ink:#15140f;--field:#f4bd23;--deep:#d99f00}
+body[data-type=chords]{--field:#94bcff;--deep:#6a9cf0}
+body[data-type=melody]{--field:#ff9c86;--deep:#ee755b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--field);color:var(--ink);font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;transition:background .25s}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:clamp(34px,6.4vw,68px);line-height:1;letter-spacing:-.035em;font-weight:850;margin:0;text-wrap:balance}
+.kind{margin:0 0 10px;font-weight:700}
+.why{font-size:clamp(17px,2vw,21px);max-width:38em;margin:16px 0 20px;text-wrap:pretty}
+button{font:inherit;font-weight:700;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:8px;min-height:44px;padding:7px 15px;cursor:pointer}
+button:hover{background:var(--deep)}
+button[aria-pressed=true],button.main{background:var(--ink);color:var(--field)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+#play{min-width:108px}
+.tempo{display:flex;align-items:center;gap:9px;margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--ink);width:130px;height:44px}
+.rollbox{background:var(--ink);border-radius:10px;margin:16px 0 6px;overflow-x:auto}
+#roll{display:block;width:100%;min-width:640px;height:auto;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#roll text{font:600 11px system-ui,sans-serif}
+.hint{font-size:14px;margin:0 0 26px}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:26px 44px}
+h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
+.cols p{margin:12px 0 0;max-width:34em}
+.deck{margin-top:42px;border-top:2px solid var(--ink);padding-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 26px}
+.deck button{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:8px 10px;font-weight:600;line-height:1.25}
+.deck button[aria-current=true]{background:var(--ink);color:var(--field)}
+#said{min-height:1.5em;font-weight:700}
+@media(max-width:760px){.cols,.deck{grid-template-columns:1fr}.tempo{margin-left:0}main{padding-top:20px}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body data-type="bass">
+<!-- site-nav:start --><div id="site-nav" role="navigation" aria-label="All Fieldwork pages"><style>#site-nav{all:initial;box-sizing:border-box;display:flex;align-items:center;gap:2px;width:100%;padding:6px 12px;overflow-x:auto;background:#171e22;color:#c9cdc2;font:500 13px/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;position:relative;z-index:1000;scrollbar-width:thin}#site-nav a{all:unset;display:inline-block;padding:5px 9px;border-radius:4px;color:#c9cdc2;white-space:nowrap;cursor:pointer}#site-nav a:hover{color:#fff;background:#283237}#site-nav a:focus-visible{outline:2px solid #ffc96e;outline-offset:1px}#site-nav a[aria-current=page]{color:#171e22;background:#ffc96e}#site-nav .sn-brand{font-weight:800;letter-spacing:.08em;color:#fff;margin-right:6px}@media print{#site-nav{display:none}}</style><a href="index.html" data-files="index.html" class="sn-brand">FIELDWORK</a><a href="fieldwork-v3.html" data-files="fieldwork-v3.html">Motif Studio</a><a href="breeder.html" data-files="breeder.html">Breeder</a><a href="orbit.html" data-files="orbit.html">Arps</a><a href="pocket.html" data-files="pocket.html">Pocket</a><a href="wow.html" data-files="wow.html">Basslines</a><a href="talk.html" data-files="talk.html">Tech House</a><a href="studio-v2.html" data-files="studio-v2.html melody-v2.html chords-v2.html bass-v2.html">V2 Studio</a><a href="trance.html" data-files="trance.html">Trance</a><a href="xray.html" data-files="xray.html">X-Ray</a><a href="blueprint.html" data-files="blueprint.html">Blueprint</a><a href="transplant.html" data-files="transplant.html">Transplant</a><a href="outside.html" data-files="outside.html">Outside</a><a href="hiphop-drums.html" data-files="hiphop-drums.html hiphop-chords.html hiphop-flow.html">Hip hop</a><a href="drum-library.html" data-files="drum-library.html">Drums</a><a href="rumble.html" data-files="rumble.html">Rumble</a><a href="serum-v2.html" data-files="serum-v2.html serum.html patch-lab.html sampling.html">Sound design</a><a href="field-guides-v1.html" data-files="field-guides-v1.html groove-cheatsheet.html groove-vol2.html low-end.html melody.html chords.html between.html inkey.html keyboard.html arrangement.html buildorder.html the-move.html disco-house-cheatsheet.html">Field guides</a><script data-site-nav>(()=>{const f=decodeURIComponent(location.pathname.split('/').pop()||'index.html');for(const a of document.querySelectorAll('#site-nav a'))if(a.dataset.files.split(' ').includes(f)){a.setAttribute('aria-current','page');break}})()</script></div><!-- site-nav:end -->
+<main>
+<p class="kind" id="kind"></p>
+<h1 id="name"></h1>
+<p class="why" id="why"></p>
+<div class="row">
+<button class="main" id="play" type="button">Play</button>
+<button id="next" type="button">Another one</button>
+<button id="drums" type="button" aria-pressed="true">Drums</button>
+<button id="bed" type="button" aria-pressed="true">Backing</button>
+<label class="tempo"><span id="bpmText"></span><input id="bpm" type="range" min="70" max="150" aria-label="Tempo"></label>
+</div>
+<div class="rollbox"><svg id="roll" role="img" aria-label="Piano roll"></svg></div>
+<p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another.</p>
+<div class="cols">
+<section><h2>Mess with it</h2><div class="row" id="twists"></div><p id="twistText"></p></section>
+<section><h2>Sound</h2><div class="row" id="sounds"></div><p id="live"></p></section>
+</div>
+<div class="row" style="margin-top:26px">
+<button id="reset" type="button">Back to the original</button>
+<button id="wav" type="button">Save loop as WAV</button>
+<button id="midi" type="button">Save MIDI</button>
+<span id="said" role="status"></span>
+</div>
+<nav class="deck" id="deck" aria-label="All 15 tidbits"></nav>
+</main>
+<script>
+/* tidbits-engine:start */
+const TB = (() => {
+'use strict';
+const PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}, NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+// Ableton octave names: C3 = MIDI 60.
+const midi = n => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); if (!m) throw Error('Bad note ' + n); return PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 2) * 12; };
+const label = p => NAMES[p % 12] + (Math.floor(p / 12) - 2);
+// "step pitches length velocity"; pitches joined by +, a trailing ~ slides in from the previous note.
+const N = str => str.trim().split(/\s*;\s*/).flatMap(x => { const [s, ps, l, v] = x.split(/\s+/); return ps.split('+').map(q => ({s: +s, p: midi(q.replace('~', '')), l: +l, v: +v, sl: q.endsWith('~')})); });
+const chord = (s, ps, l, v = .7) => N(`${s} ${ps.replace(/ /g, '+')} ${l} ${v}`);
+const shift = (ns, d, len) => ns.map(n => ({...n, s: (n.s + d + len) % len}));
+const up = (ns, test, by) => ns.map(n => test(n) ? {...n, p: n.p + by} : n);
+const strum = (ns, d) => { const seen = {}; return [...ns].sort((a, b) => a.p - b.p).map(n => { const i = seen[n.s] = (seen[n.s] ?? -1) + 1; return {...n, s: n.s + i * d, l: Math.max(.3, n.l - i * d)}; }); };
+const stabs = (ns, at) => ns.flatMap(n => at.map(([d, l, v]) => ({...n, s: n.s + d, l, v})));
+
+const K4 = [0, 4, 8, 12];
+const DRUMS = {
+  house: {k: K4, c: [4, 12], h: [[2,.7],[6,.75],[10,.7],[14,.8]], s: [[0,.3],[1,.16],[3,.34],[4,.3],[5,.14],[7,.38],[8,.3],[9,.17],[11,.32],[12,.3],[13,.15],[15,.4]]},
+  tech: {k: K4, c: [12], h: [[2,.6],[6,.6],[10,.6],[14,.6]], s: [[3,.3],[7,.2],[11,.34],[15,.24]]},
+  slow: {k: [0, 7, 10], c: [4, 12], h: [[14,.35]], s: [[0,.4],[2,.26],[4,.4],[6,.3],[8,.4],[10,.22],[12,.4],[13,.14],[14,.3]]},
+  soft: {k: K4, c: [], h: [[2,.35],[6,.4],[10,.35],[14,.42]], s: [[3,.18],[11,.2]]},
+};
+
+const IDEAS = [
+{id:'offbeat', type:'bass', name:'Get out of the way of the kick', bpm:124, bars:2, drums:'house', sw:.12, key:'A minor',
+ why:'The kick lands, the bass answers. They never play together, so both sound huge. One small move at the end of the bar stops it getting boring.',
+ n:N('2 A0 1.7 .9; 6 A0 1.7 .85; 10 A0 1.7 .9; 14 G0 .9 .75; 15 A0 .8 .6; 18 A0 1.7 .9; 22 A0 1.7 .85; 26 C1 1.7 .9; 30 G0 1.6 .85'),
+ bed:chord(0,'G2 B2 C3 E3',30,.45), sounds:['round','growl','sub'],
+ live:'In Live: draw 8th notes, then slide them all one 8th to the right.',
+ tw:[['Leave a hole','The gap makes you want the next note more.',ns=>ns.filter(n=>n.s!==18)],
+     ['Jump up at the end','Same note, one octave up: a free fill.',ns=>up(ns,n=>n.s===15||n.s===30,12)],
+     ['Add the stumble','Quiet, short notes just before the main ones.',ns=>[...ns,...N('5 A0 .5 .4; 13 A0 .5 .45; 21 A0 .5 .4')]]]},
+{id:'tresillo', type:'bass', name:'Three, three, two', bpm:126, bars:2, drums:'tech', sw:.08, key:'F minor',
+ why:'Count 1-2-3, 1-2-3, 1-2. This lopsided rhythm runs through reggaeton, house, afrobeats and pop. Almost any notes work on it.',
+ n:N('0 F0 1.6 .95; 3 F0 1.4 .8; 6 Ab0 1.4 .85; 8 F0 1.6 .9; 11 F0 1.4 .75; 14 Eb0 1.3 .85; 16 F0 1.6 .95; 19 F0 1.4 .8; 22 C1 1.4 .9; 24 Bb0 1.6 .85; 27 Ab0 1.4 .8; 30 Eb0 1.3 .85'),
+ bed:chord(4,'Ab2 C3 Eb3',1,.5).concat(chord(20,'Ab2 C3 Eb3',1,.5)), sounds:['growl','round','fm'],
+ live:'In Live: set the grid to 1/16 and place notes on 1, 4, 7, 9, 12 and 15.',
+ tw:[['Drop the first note','The kick takes the 1 and the riff falls in behind it.',ns=>ns.filter(n=>n.s!==0&&n.s!==16)],
+     ['Slide it one step late','Same riff, completely different groove.',(ns,L)=>shift(ns,1,L)],
+     ['Only two pitches','Take the tune away and the rhythm has to carry it.',ns=>ns.map(n=>({...n,p:[6,14,22,30].includes(n.s)||n.v===.9&&n.s%16===6?midi('Eb0'):midi('F0')}))]]},
+{id:'rolling', type:'bass', name:'Kick, then three', bpm:136, bars:2, drums:'tech', sw:0, key:'E minor',
+ why:'One pitch, three 16ths after every kick. The notes are nothing. The uneven loudness is what makes it roll.',
+ n:Array.from({length:8},(_,b)=>[[1,.62],[2,.45],[3,.85]].map(([d,v])=>({s:b*4+d,p:midi(b===7?'G0':'E0'),l:.75,v}))).flat(),
+ bed:chord(0,'E2 B2 D3',31,.35), sounds:['round','sub','growl'],
+ live:'In Live: program one beat, set the three velocities, then duplicate it.',
+ tw:[['Pop the third one','Every other beat jumps an octave.',ns=>up(ns,n=>n.s%8===7,12)],
+     ['Lean on the wrong note','A semitone above home at the end. It hurts, then resolves.',ns=>ns.map(n=>n.s>=28?{...n,p:midi('F0')}:n)],
+     ['Punch holes','Remove the middle note on every other beat.',ns=>ns.filter(n=>n.s%8!==6)]]},
+{id:'octave', type:'bass', name:'Hop, hop, then walk home', bpm:118, bars:2, drums:'house', sw:.14, key:'D minor',
+ why:'Low, high, low, high: instant disco. The two notes at the end of each bar lead you to the next chord, so it never sounds like a loop.',
+ n:N('0 D0 1.5 .9; 2 D1 .8 .75; 4 D0 1.5 .85; 6 D1 .8 .8; 8 D0 1.5 .9; 10 D1 .8 .75; 12 E0 1.6 .8; 14 F0 1.6 .85; 16 G0 1.5 .9; 18 G1 .8 .75; 20 G0 1.5 .85; 22 G1 .8 .8; 24 G0 1.5 .9; 26 G1 .8 .75; 28 A0 1.6 .8; 30 C#1 1.6 .9'),
+ bed:chord(0,'F2 A2 C3 E3',14,.45).concat(chord(16,'F2 A2 B2 E3',14,.45)), sounds:['round','fm','growl'],
+ live:'In Live: write the low notes first, copy them up 12 semitones, move them one 8th right.',
+ tw:[['Add dead notes','Tiny quiet ticks between the big ones, like a real bass player.',ns=>[...ns,...N('3 D0 .3 .4; 7 D0 .3 .45; 11 D0 .3 .4; 19 G0 .3 .4; 23 G0 .3 .45; 27 G0 .3 .4')]],
+     ['Slide home by semitones','F, E, E flat, then home to D.',ns=>[...ns.filter(n=>n.s<28),...N('28 F0 1 .85; 29 E0 1 .8; 30 Eb0 1.8 .9')]],
+     ['Flip it','High note first, low note second.',ns=>ns.map(n=>n.s%16<12&&n.s%2===0?{...n,p:n.p+(n.s%4?-12:12)}:n)]]},
+{id:'acid', type:'bass', name:'The one that slides', bpm:130, bars:2, drums:'tech', sw:0, key:'A minor',
+ why:'A dull little pattern, but some notes bend into the next one and some hit harder. That is the whole acid trick. Phuture’s “Acid Tracks” lives on it.',
+ n:[0,16].flatMap(o=>shift(N('0 A0 .8 .95; 2 A0 .6 .5; 3 A1~ 1 .7; 5 A0 .6 .55; 6 C1 .7 .9; 7 A0~ .9 .5; 9 G0 .6 .6; 10 A0 1 .95; 11 A1~ .8 .75; 13 A0 .6 .5; 14 Eb1 .8 .9; 15 D1~ .9 .6'),o,32)),
+ bed:[], sounds:['acid','growl','fm'],
+ live:'In Live: turn on Glide and Mono in the synth, then overlap the notes that should slide.',
+ tw:[['Take one step out','A 15-step loop over a 16-step beat, so it keeps drifting.',(ns,L)=>{const one=ns.filter(n=>n.s<15),o=[];for(let r=0;r*15<L;r++)for(const n of one)if(n.s+r*15<L)o.push({...n,s:n.s+r*15});return o;}],
+     ['Move the accents','Same notes, but different ones shout.',ns=>ns.map((n,i)=>({...n,v:i%5===2?.98:.5}))],
+     ['Thin it out','Half the notes, twice the attitude.',ns=>ns.filter(n=>[0,3,6,10,14,15].includes(n.s%16))]]},
+
+{id:'shape', type:'chords', name:'One hand shape, moved around', bpm:122, bars:2, drums:'house', sw:.16, key:'C minor-ish',
+ why:'Find one rich chord and slide the same shape up and down without fixing it to the scale. It is technically wrong, and it is the sound of deep house and Detroit techno.',
+ n:[...chord(0,'Eb2 G2 Bb2 D3',1.2,.85),...chord(3,'Eb2 G2 Bb2 D3',.8,.6),...chord(10,'Eb2 G2 Bb2 D3',2.4,.8),...chord(16,'Gb2 Bb2 Db3 F3',1.2,.85),...chord(19,'Gb2 Bb2 Db3 F3',.8,.6),...chord(26,'Db2 F2 Ab2 C3',2.4,.8)],
+ bed:N('2 C1 1.5 .8; 6 C1 1.5 .7; 11 C1 1.5 .8; 18 Eb1 1.5 .8; 22 Eb1 1.5 .7; 27 Bb0 2 .8'), sounds:['stab','keys','organ'],
+ live:'In Live: record one chord, resample it into Simpler, and play it with one finger.',
+ tw:[['Off the beat','Everything a 16th late.',(ns,L)=>shift(ns,1,L)],
+     ['Roll the chord','Let the notes fall in one after another.',ns=>strum(ns,.16)],
+     ['Just the top two','Half the chord, and the ear fills in the rest.',ns=>{const by={};for(const n of ns)(by[n.s]??=[]).push(n);return Object.values(by).flatMap(c=>c.sort((a,b)=>b.p-a.p).slice(0,2));}]]},
+{id:'topnote', type:'chords', name:'Keep one note on top', bpm:124, bars:4, drums:'soft', sw:.08, key:'A minor',
+ why:'Four very common chords, but the top note never moves. The same E feels different every time the floor changes under it.',
+ n:[...chord(0,'G2 C3 E3',15,.7),...chord(16,'A2 C3 E3',15,.68),...chord(32,'G2 C3 E3',15,.72),...chord(48,'G2 B2 D3 E3',15,.7)],
+ bed:N('0 A0 14 .75; 16 F0 14 .75; 32 C1 14 .7; 48 G0 14 .75'), sounds:['pad','keys','organ'],
+ live:'In Live: lock the top note in place and only move the ones below.',
+ tw:[['Start somewhere else','Same loop, starting on the second chord. It stops sounding sad.',ns=>shift(ns,-16,64),b=>shift(b,-16,64)],
+     ['Let the top fall once','Hold it for three bars, then drop it.',ns=>[...ns.filter(n=>!(n.s===48&&n.p===midi('E3'))),...N('48 E3 8 .7; 56 C3 7 .7')]],
+     ['Chop it','The same chords as rhythm.',ns=>stabs(ns,[[0,1.4,.85],[3,1,.6],[6,1.4,.8],[11,1,.65]])]]},
+{id:'royal', type:'chords', name:'The bittersweet one', bpm:112, bars:4, drums:'soft', sw:.12, key:'C major / A minor',
+ why:'F, G, E minor, A minor. It never starts at home, so it always seems to be going somewhere. Japanese pop is built on it, where it is called the royal road.',
+ n:[...chord(0,'A2 C3 E3',15,.7),...chord(16,'G2 B2 D3 F3',15,.7),...chord(32,'G2 B2 D3',15,.66),...chord(48,'G2 C3 E3',15,.7)],
+ bed:N('0 F0 14 .75; 16 G0 14 .75; 32 E0 14 .75; 48 A0 14 .75'), sounds:['keys','pad','stab'],
+ live:'In Live: play the roots with your left hand and keep the right hand almost still.',
+ tw:[['Sharpen one note','G becomes G sharp in the third chord. Tiny change, big drama.',ns=>ns.map(n=>n.s>=32&&n.s<48&&n.p===midi('G2')?{...n,p:n.p+1}:n)],
+     ['Arrive early','Each change lands an 8th before the bar.',ns=>ns.map(n=>n.s?{...n,s:n.s-2,l:n.l+(n.s===48?2:0)}:{...n,l:13}),b=>b.map(n=>n.s?{...n,s:n.s-2}:{...n,l:13})],
+     ['End in the sun','The last chord turns major.',ns=>[...ns.filter(n=>n.s<48),...chord(48,'A2 C#3 E3',15,.72)]]]},
+{id:'two', type:'chords', name:'The smooth one everybody borrows', bpm:94, bars:4, drums:'slow', sw:.22, key:'E minor / G',
+ why:'C, B7, E minor, then a quick D minor and G back to the top. It is the move under “Just the Two of Us”, and countless soul, hip hop and lo-fi tracks use it.',
+ n:[...chord(0,'E2 G2 B2 D3',14,.72),...chord(16,'D#2 A2 B2 D3',14,.7),...chord(32,'D2 G2 B2 F#3',14,.7),...chord(48,'F2 A2 C3 E3',7.4,.72),...chord(56,'F2 A2 B2 E3',7.4,.68)],
+ bed:N('0 C1 6 .8; 10 C1 3 .6; 16 B0 6 .8; 26 B0 3 .6; 32 E0 6 .8; 42 E0 3 .6; 48 D1 7 .8; 56 G0 7 .8'), sounds:['keys','organ','pad'],
+ live:'In Live: play it on Electric, and nudge the chords a few ms late.',
+ tw:[['Loop only the first half','C to B7 and nothing else. It never lands.',ns=>[0,32].flatMap(o=>ns.filter(n=>n.s<32).map(n=>({...n,s:n.s+o}))),b=>[0,32].flatMap(o=>b.filter(n=>n.s<32).map(n=>({...n,s:n.s+o})))],
+     ['Lazy hands','Roll each chord from the bottom up.',ns=>strum(ns,.3)],
+     ['Chop it','Two short hits, then space.',ns=>ns.flatMap(n=>[{...n,l:1.6,v:.85},{...n,s:n.s+3,l:2.2,v:.6}])]]},
+{id:'pedal', type:'chords', name:'The floor stays, the sky moves', bpm:123, bars:4, drums:'tech', sw:0, key:'D minor',
+ why:'The bass refuses to follow the chords. Every change pulls against it, which gives you tension without a single fancy chord.',
+ n:[...chord(0,'F2 A2 D3',15.5,.65),...chord(16,'F2 Bb2 D3',15.5,.68),...chord(32,'E2 G2 C3',15.5,.7),...chord(48,'D2 G2 Bb2',15.5,.72)],
+ bed:[0,16,32,48].flatMap(o=>shift(N('2 D1 1.4 .8; 6 D1 1.4 .75; 10 D1 1.4 .8; 14 D1 1.4 .75'),o,64)), sounds:['pad','stab','organ'],
+ live:'In Live: loop one bass note, then try any triad from the scale over it.',
+ tw:[['Finally let the bass go','Three bars of waiting, then it moves.',ns=>ns,b=>b.map(n=>n.s>=48?{...n,p:midi('G0')}:n)],
+     ['One wrong chord','The third chord turns to E flat major. Dark and beautiful.',ns=>[...ns.filter(n=>n.s<32||n.s>=48),...chord(32,'Eb2 G2 Bb2',15.5,.72)]],
+     ['Pulse it','Hold becomes rhythm.',ns=>stabs(ns,[[0,1.2,.8],[3,1.2,.55],[6,1.2,.7],[9,1.2,.5],[12,1.2,.75],[14,.9,.5]])]]},
+
+{id:'three', type:'melody', name:'Three notes that ignore the bar', bpm:126, bars:2, drums:'tech', sw:0, key:'A minor',
+ why:'Three notes, each three steps apart, over a beat that counts in four. They keep landing in new places, so your ear thinks the tune is changing.',
+ n:Array.from({length:11},(_,i)=>({s:i*3,p:midi(['A2','C3','E3'][i%3]),l:1.3,v:[.85,.62,.72][i%3]})),
+ bed:N('2 A0 1.4 .8; 6 A0 1.4 .7; 10 A0 1.4 .8; 14 A0 1.4 .7; 18 F0 1.4 .8; 22 F0 1.4 .7; 26 F0 1.4 .8; 30 G0 1.4 .7'), sounds:['pluck','bell','stab'],
+ live:'In Live: set the clip loop to 9 steps and leave the drums at 16.',
+ tw:[['Add a fourth note','The cycle gets longer and stranger.',ns=>ns.map((n,i)=>({...n,p:midi(['A2','C3','E3','D3'][i%4])}))],
+     ['Throw one high','Every third hit jumps an octave.',ns=>up(ns,n=>n.s%9===6,12)],
+     ['Space them wider','Five steps apart instead of three.',ns=>ns.slice(0,7).map((n,i)=>({...n,s:i*5,l:2.2}))]]},
+{id:'answer', type:'melody', name:'Same question, different answer', bpm:120, bars:4, drums:'house', sw:.12, key:'A minor',
+ why:'Say something. Leave it hanging. Say exactly the same thing again, but finish it. Four bars that sound written, from one bar of ideas.',
+ n:N('0 E3 1.6 .85; 3 G3 1.4 .7; 6 A3 3 .9; 10 G3 1.6 .7; 12 E3 2 .75; 18 D3 1.6 .7; 20 E3 6 .8; 32 E3 1.6 .85; 35 G3 1.4 .7; 38 A3 3 .9; 42 G3 1.6 .7; 44 E3 2 .75; 50 C3 1.6 .7; 52 A2 8 .85'),
+ bed:[...chord(0,'E2 A2 C3',30,.4),...chord(32,'F2 A2 C3',14,.4),...chord(48,'E2 A2 C3',14,.4),...N('0 A0 14 .7; 16 A0 14 .7; 32 F0 14 .7; 48 A0 14 .7')], sounds:['soft','pluck','keys'],
+ live:'In Live: write bars 1–2, duplicate, and only touch the last two notes.',
+ tw:[['Answer from above','The ending goes up instead of home.',ns=>ns.map(n=>n.s===50?{...n,p:midi('B3')}:n.s===52?{...n,p:midi('C4')}:n)],
+     ['Never answer','Remove the ending. Now people want it.',ns=>ns.filter(n=>n.s<50)],
+     ['Come in late','Skip the first note of each phrase.',ns=>ns.filter(n=>n.s%32!==0)]]},
+{id:'onenote', type:'melody', name:'One note, moving floor', bpm:122, bars:4, drums:'house', sw:.14, key:'C minor',
+ why:'The melody is a single G. The chords do all the work, so the same note is sweet, then sad, then restless. Jobim named a song after this: “One Note Samba”.',
+ n:[0,16,32,48].flatMap(o=>shift(N('0 G3 1.3 .9; 3 G3 1.2 .65; 6 G3 1.8 .85; 10 G3 .9 .6; 12 G3 2.4 .8'),o,64)),
+ bed:[...chord(0,'Eb2 G2 C3',14,.45),...chord(16,'Eb2 Ab2 C3',14,.45),...chord(32,'Eb2 G2 Bb2',14,.45),...chord(48,'D2 F2 Bb2',14,.45),...N('0 C1 14 .75; 16 Ab0 14 .7; 32 Eb1 14 .75; 48 Bb0 14 .7')], sounds:['pluck','soft','bell'],
+ live:'In Live: loop one note with a rhythm you like, then change only the chords.',
+ tw:[['Move just the last one','After 19 identical notes, one step feels enormous.',ns=>up(ns,n=>n.s===60,3)],
+     ['Octave throws','The third hit in each bar jumps up.',ns=>up(ns,n=>n.s%16===6,12)],
+     ['Change floors faster','The chords now move every half bar.',ns=>ns,b=>[0,32].flatMap(o=>b.map(n=>({...n,s:n.s/2+o,l:n.l/2})))]]},
+{id:'leap', type:'melody', name:'Jump, then walk back down', bpm:120, bars:4, drums:'soft', sw:.06, key:'D minor',
+ why:'One big leap grabs attention. Small steps down feel like a breath out. Do it again, one step higher, and you have a theme.',
+ n:N('0 A2 2.5 .7; 3 F3 4.5 .92; 8 E3 2 .75; 10 D3 2 .7; 12 C3 3.6 .72; 16 A2 2.5 .7; 19 G3 4.5 .95; 24 F3 2 .78; 26 E3 2 .72; 28 C3 3.6 .74; 32 A2 2.5 .72; 35 A3 4.5 1; 40 G3 2 .8; 42 F3 2 .76; 44 E3 3.6 .75; 48 F3 3 .8; 51 E3 3 .72; 54 D3 9 .82'),
+ bed:[...chord(0,'F2 A2 D3',15,.4),...chord(16,'E2 A2 C3',15,.4),...chord(32,'F2 A2 C3',15,.4),...chord(48,'F2 Bb2 D3',15,.4),...N('0 D1 15 .75; 16 A0 15 .7; 32 F0 15 .75; 48 Bb0 15 .7')], sounds:['soft','bell','pluck'],
+ live:'In Live: draw the high notes first, then fill in the walk down.',
+ tw:[['Cut the ending','Stop after the jump in the last phrase.',ns=>ns.filter(n=>n.s<48)],
+     ['Hang on the top','Hold the high note and lose the step after it.',ns=>ns.filter(n=>![8,24,40].includes(n.s)).map(n=>[3,19,35].includes(n.s)?{...n,l:6.5}:n)],
+     ['Turn it upside down','Fall first, then climb. Snapped to the scale.',ns=>{const sc=[2,4,5,7,9,10,0],ax=midi('E3');return ns.map(n=>{let p=2*ax-n.p;while(!sc.includes(p%12))p--;return{...n,p};});}]]},
+{id:'echo', type:'melody', name:'Let the echo write it', bpm:120, bars:2, drums:'soft', sw:0, key:'E minor',
+ why:'You play four notes. A delay set three 16ths apart fills in the rest. Mute the echo in your head and there is almost nothing there, which is the point.',
+ n:N('0 B2 .8 .9; 4 E3 .8 .75; 14 D3 .8 .8; 20 F#3 .8 .85'), echo:.62,
+ bed:[...chord(0,'E2 G2 B2',30,.38),...N('0 E0 14 .75; 16 C1 14 .75')], sounds:['pluck','bell','keys'],
+ live:'In Live: put Echo on 3/16, feedback around 60%, and play far less than you want to.',
+ tw:[['Play even less','Two notes. Still enough.',ns=>ns.filter(n=>n.s===0||n.s===14)],
+     ['Play into the gaps','Your notes land between the echoes.',ns=>ns.map(n=>({...n,s:n.s+1}))],
+     ['Answer yourself','Add the same notes, higher and quieter.',ns=>[...ns,...ns.map(n=>({...n,s:(n.s+8)%32,p:n.p+12,v:n.v*.5}))]]]},
+];
+for (const d of IDEAS) d.steps = d.bars * 16;
+
+function current(d, on = [], base = null) {
+  let n = (base || d.n).map(x => ({...x})), b = d.bed.map(x => ({...x}));
+  d.tw.forEach((t, i) => { if (on[i]) { n = t[2](n, d.steps); if (t[3]) b = t[3](b, d.steps); } });
+  const clean = a => a.filter(x => x.s >= 0 && x.s < d.steps && x.l > 0).sort((x, y) => x.s - y.s || x.p - y.p || y.v - x.v).filter((x, i, all) => !i || x.s !== all[i - 1].s || x.p !== all[i - 1].p);
+  return {n: clean(n), b: clean(b)};
+}
+// Swing in steps for a position; the same figure is used for sound and MIDI.
+const swing = (d, s) => Math.floor(s) % 2 ? d.sw : 0;
+const nudge = (s, p) => { const x = Math.sin(s * 91.7 + p * 13.3) * 43758.5; return (x - Math.floor(x) - .5) * .008; };
+
+/* ---------- sound ---------- */
+const hz = p => 440 * 2 ** ((p - 69) / 12);
+class Rig {
+  constructor(ctx, bpm, echo = .2) {
+    this.c = ctx; this.live = new Set();
+    const g = (v, to) => { const x = ctx.createGain(); x.gain.value = v; if (to) x.connect(to); return x; };
+    this.out = g(.8);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 5; lim.attack.value = .004; lim.release.value = .12; lim.knee.value = 8;
+    this.out.connect(lim); lim.connect(ctx.destination);
+    this.drums = g(1, this.out); this.duck = g(1, this.out); this.main = g(1, this.duck); this.bed = g(1, this.duck);
+    this.rev = ctx.createConvolver(); this.rev.buffer = this.room(1.9); this.rev.connect(g(.5, this.duck));
+    this.dly = ctx.createDelay(2); this.fb = g(.42); this.echoIn = g(echo); this.fbLp = ctx.createBiquadFilter(); this.fbLp.frequency.value = 2600;
+    this.echoIn.connect(this.dly); this.dly.connect(this.fbLp); this.fbLp.connect(this.fb); this.fb.connect(this.dly); this.fbLp.connect(this.duck); this.fbLp.connect(g(.25, this.rev));
+    this.mainRev = g(.16, this.rev); this.main.connect(this.mainRev); this.bedRev = g(.22, this.rev);
+    this.shape = new Float32Array(1025).map((_, i) => Math.tanh((i / 512 - 1) * 2.2) / Math.tanh(2.2));
+    this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = this.noise.getChannelData(0); let r = 7; for (let i = 0; i < d.length; i++) { r = (r * 16807) % 2147483647; d[i] = r / 1073741823.5 - 1; }
+    this.tempo(bpm);
+  }
+  tempo(b) { this.dly.delayTime.setTargetAtTime(45 / b, this.c.currentTime, .03); }
+  setIdea(d) { this.main.gain.value = d.type === 'bass' ? 1 : 1.5; this.echoIn.gain.value = d.type === 'bass' ? 0 : d.echo || .14; this.fb.gain.value = d.echo ? .6 : .35; this.mainRev.gain.value = d.type === 'bass' ? 0 : .2; }
+  room(sec) { const n = Math.floor(this.c.sampleRate * sec), b = this.c.createBuffer(2, n, this.c.sampleRate); let r = 11, e = 0; for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { r = (r * 16807) % 2147483647; const t = i / n; lp += (r / 1073741823.5 - 1 - lp) * (.55 - .45 * t); x[i] = lp * (1 - t) ** 3.2 * Math.min(1, i / 500); if (!ch) e += x[i] ** 2; } } const k = 1 / Math.sqrt(e); for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); for (let i = 0; i < n; i++) x[i] *= k; } return b; }
+  keep(src, nodes, end) { src.stop(end); this.live.add(src); src.onended = () => { this.live.delete(src); nodes.forEach(n => n.disconnect()); }; }
+  kill() { for (const s of this.live) try { s.stop(); } catch {} this.live.clear(); this.duck.gain.cancelScheduledValues(0); this.duck.gain.value = 1; }
+  osc(type, f, t, det = 0) { const o = this.c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.start(t); return o; }
+  play(name, p, t, len, v, to, from) {
+    const c = this.c, f = hz(p), amp = c.createGain(), flt = c.createBiquadFilter(), src = [], extra = [amp, flt];
+    const S = SOUNDS[name], end = t + len + S.r * 5 + .05, k = v * v * .75 + v * .25;
+    const add = (type, mul, det, level, pan = 0) => { const o = this.osc(type, f * mul, t, det), g = c.createGain(); g.gain.value = level; if (from) { o.frequency.setValueAtTime(hz(from) * mul, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + .055); } o.connect(g); if (pan) { const q = c.createStereoPanner(); q.pan.value = pan; g.connect(q); q.connect(flt); extra.push(q); } else g.connect(flt); src.push(o); extra.push(g); return o; };
+    const fm = (o, ratio, amount, dec) => { const m = this.osc('sine', f * ratio, t), g = c.createGain(); g.gain.setValueAtTime(f * amount * (.35 + v), t); g.gain.setTargetAtTime(f * amount * .08, t, dec); m.connect(g); g.connect(o.frequency); src.push(m); extra.push(g); };
+    flt.type = 'lowpass'; S.make({add, fm, flt, t, f, v, len, c});
+    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(k * S.g, t + S.a);
+    if (S.d) amp.gain.setTargetAtTime(k * S.g * S.s, t + S.a, S.d);
+    const off = Math.max(t + S.a + .01, t + len); if (amp.gain.cancelAndHoldAtTime) amp.gain.cancelAndHoldAtTime(off); amp.gain.setTargetAtTime(0, off, S.r);
+    if (S.drive) { const w = c.createWaveShaper(); w.curve = this.shape; w.oversample = '2x'; flt.connect(w); w.connect(amp); extra.push(w); } else flt.connect(amp);
+    amp.connect(to); if (to === this.main) amp.connect(this.echoIn); else if (p > 48) amp.connect(this.bedRev);
+    src.forEach((o, i) => i ? o.stop(end) : this.keep(o, extra, end));
+  }
+  kick(t, step) {
+    const c = this.c, o = this.osc('sine', 170, t), g = c.createGain(); o.frequency.exponentialRampToValueAtTime(52, t + .07); o.frequency.exponentialRampToValueAtTime(44, t + .3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.85, t + .002); g.gain.setTargetAtTime(.0, t + .07, .075); o.connect(g); g.connect(this.drums); this.keep(o, [o, g], t + .55);
+    this.hit(t, .006, 'bandpass', 3200, .22);
+    const d = this.duck.gain; d.setTargetAtTime(.38, t, .006); d.setTargetAtTime(1, t + Math.min(.07, step * .5), step * .75);
+  }
+  hit(t, dec, type, f, v, q = .7, to = this.drums) { const c = this.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + .001, dec); s.connect(b); b.connect(g); g.connect(to); s.start(t, (t * 7.31) % .4); this.keep(s, [s, b, g], t + dec * 7 + .02); return g; }
+  clap(t, v) { for (const [d, k] of [[0,.5],[.011,.55],[.023,1]]) this.hit(t + d, d > .02 ? .062 : .006, 'bandpass', 1500, v * k, 1.1).connect(this.bedRev); }
+  drum(d, bar, s, t, step) { const D = DRUMS[d.drums]; if (D.k.includes(s)) this.kick(t, step); if (D.c.includes(s)) this.clap(t, .42); for (const [x, v] of D.h) if (x === s) this.hit(t, .05, 'highpass', 7600, v * .2); for (const [x, v] of D.s) if (x === s) this.hit(t, .017, 'highpass', 9200, v * .24); }
+}
+const sweep = (P, base, amt, dec, q) => { P.flt.Q.value = q; P.flt.frequency.setValueAtTime(Math.min(16000, base + amt * (.25 + P.v)), P.t); P.flt.frequency.setTargetAtTime(base, P.t, dec); };
+const SOUNDS = {
+  sub: {name: 'Sub', g: .5, a: .006, d: .2, s: .8, r: .025, drive: 1, make(P) { P.add('sine', 1, 0, .8); P.add('triangle', 1, 0, .25); sweep(P, 420, 300, .08, .5); }},
+  round: {name: 'Round', g: .42, a: .004, d: .22, s: .6, r: .025, drive: 1, make(P) { P.add('sawtooth', 1, 0, .42); P.add('sine', 1, 0, .6); sweep(P, 190, 1100, .07, 1.5); }},
+  growl: {name: 'Growl', g: .42, a: .004, d: .3, s: .7, r: .03, drive: 1, make(P) { P.add('sawtooth', 1, -11, .27); P.add('sawtooth', 1, 11, .27); P.add('sine', 1, 0, .34); sweep(P, 380, 1700, .12, 3); }},
+  fm: {name: 'Rubber', g: .42, a: .003, d: .18, s: .5, r: .025, make(P) { const o = P.add('sine', 1, 0, 1); P.fm(o, 2, 2.4, .06); sweep(P, 3500, 0, .1, .5); }},
+  acid: {name: 'Acid', g: .32, a: .003, d: .3, s: .6, r: .015, drive: 1, make(P) { P.add('sawtooth', 1, 0, .8); sweep(P, 260, 2900 * P.v * P.v, .06 + .05 * P.v, 13); }},
+  keys: {name: 'Electric piano', g: .2, a: .004, d: .7, s: .35, r: .09, make(P) { const o = P.add('sine', 1, -3, .75, -.25), q = P.add('sine', 1, 4, .55, .25); P.fm(o, 1, 1.15, .35); P.fm(q, 14, .22, .05); sweep(P, 2600, 2400, .3, .4); }},
+  stab: {name: 'Stab', g: .32, a: .003, d: .16, s: .4, r: .07, make(P) { P.add('sawtooth', 1, -9, .5, -.5); P.add('sawtooth', 1, 9, .5, .5); P.add('square', .5, 0, .2); sweep(P, 480, 2900, .1, 2.2); }},
+  organ: {name: 'Organ', g: .17, a: .005, d: .12, s: .7, r: .03, make(P) { P.add('sine', 1, 0, .7); P.add('sine', 2, 2, .42, .2); P.add('sine', 3, -2, .24, -.2); P.add('triangle', .5, 0, .3); sweep(P, 3000, 1500, .05, .4); }},
+  pad: {name: 'Pad', g: .15, a: .14, d: 0, s: 1, r: .28, make(P) { P.add('sawtooth', 1, -12, .45, -.7); P.add('sawtooth', 1, 11, .45, .7); P.add('triangle', 1, 0, .5); P.flt.Q.value = .8; P.flt.frequency.setValueAtTime(500, P.t); P.flt.frequency.linearRampToValueAtTime(1700, P.t + Math.max(.3, P.len * .7)); }},
+  pluck: {name: 'Pluck', g: .38, a: .002, d: .13, s: .12, r: .06, make(P) { P.add('sawtooth', 1, -6, .5, -.3); P.add('sawtooth', 1, 7, .5, .3); P.add('triangle', 1, 0, .4); sweep(P, 500, 3600, .07, 2); }},
+  bell: {name: 'Glass', g: .24, a: .002, d: .35, s: .1, r: .2, make(P) { const o = P.add('sine', 1, 0, .85); P.fm(o, 3.5, 1.1, .14); P.add('sine', 2, 5, .16, .4); sweep(P, 6000, 0, .1, .4); }},
+  soft: {name: 'Soft lead', g: .3, a: .022, d: .4, s: .75, r: .08, make(P) { const o = P.add('triangle', 1, 0, .8), q = P.add('sawtooth', 1, 6, .2), l = P.add('sine', 5.2 / P.f, 0, 0), g = P.c.createGain(); g.gain.setValueAtTime(0, P.t); g.gain.linearRampToValueAtTime(P.f * .006, P.t + .5); l.connect(g); g.connect(o.frequency); g.connect(q.frequency); sweep(P, 1500, 1300, .25, .8); }},
+};
+// Schedule everything that starts inside one 16th step.
+function schedule(rig, st, i, t) {
+  const {d, bpm, sound, now, drums, bed} = st, step = 15 / bpm, s = i % d.steps;
+  if (drums) rig.drum(d, Math.floor(s / 16), s % 16, t + swing(d, s) * step, step);
+  const put = (n, name, to, all) => { let from = 0; if (n.sl) { const j = all.indexOf(n); from = all[(j - 1 + all.length) % all.length].p; } const at = t + (n.s - s + swing(d, n.s)) * step + Math.max(-.003, nudge(n.s, n.p)); rig.play(name, n.p, Math.max(rig.c.currentTime, at, 0), n.l * step * .97, n.v, to, from); };
+  for (const n of now.n) if (Math.floor(n.s) === s) put(n, sound, rig.main, now.n);
+  if (bed) for (const n of now.b) if (Math.floor(n.s) === s) put(n, n.p < 50 ? 'round' : 'pad', rig.bed, now.b);
+}
+// Render three passes and keep the last, so echoes and tails wrap round the loop.
+async function render(st, sr = 44100) {
+  const len = st.d.steps * 15 / st.bpm, n = Math.round(len * sr), ctx = new OfflineAudioContext(2, n * 3 + 2205, sr), rig = new Rig(ctx, st.bpm);
+  rig.setIdea(st.d); rig.dly.delayTime.cancelScheduledValues(0); rig.dly.delayTime.value = 45 / st.bpm;
+  for (let i = 0; i < st.d.steps * 3 + 1; i++) schedule(rig, st, i, .01 + i * 15 / st.bpm);
+  const b = await ctx.startRendering(), off = n * 2 + Math.round(.01 * sr);
+  // Oscillator phase differs a little between passes, so fade the end into what really came before the start.
+  const fade = Math.round(.012 * sr);
+  return [0, 1].map(ch => { const x = b.getChannelData(ch), y = x.slice(off, off + n); for (let i = 1; i <= fade; i++) { const k = 1 - (i - 1) / fade; y[n - i] = y[n - i] * (1 - k) + x[off - i] * k; } return y; });
+}
+function wav([L, R], sr = 44100) {
+  let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const k = pk > .97 ? .97 / pk : 1;
+  const b = new DataView(new ArrayBuffer(44 + L.length * 6)), s = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); b.setUint32(4, 36 + L.length * 6, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 2, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 6, true); b.setUint16(32, 6, true); b.setUint16(34, 24, true); s(36, 'data'); b.setUint32(40, L.length * 6, true);
+  let o = 44; for (let i = 0; i < L.length; i++) for (const x of [L[i], R[i]]) { const v = Math.round(Math.max(-1, Math.min(1, x * k)) * 8388607); b.setUint8(o++, v & 255); b.setUint8(o++, v >> 8 & 255); b.setUint8(o++, v >> 16 & 255); }
+  return b.buffer;
+}
+function midiFile(d, now, bpm, withBed) {
+  const vlq = n => { const o = [n & 127]; while ((n >>= 7)) o.unshift(n & 127 | 128); return o; }, str = x => [...x].map(c => c.charCodeAt(0) & 127), u32 = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+  const total = d.steps * 120, us = Math.round(6e7 / bpm);
+  const track = (name, notes, tempo) => {
+    const ev = [], spans = notes.map(n => ({p: n.p, v: Math.max(1, Math.round(n.v * 127)), a: Math.round((n.s + swing(d, n.s)) * 120), b: 0, l: n.l})).sort((x, y) => x.a - y.a);
+    spans.forEach((n, i) => { n.b = Math.min(total, Math.max(n.a + 1, Math.round(n.a + n.l * 120))); const q = spans.slice(i + 1).find(m => m.p === n.p); if (q) n.b = Math.min(n.b, q.a); if (n.b > n.a && n.a < total) ev.push([n.a, 1, [0x90, n.p, n.v]], [n.b, 0, [0x80, n.p, 0]]); });
+    ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]); const nm = str(name), body = [0, 255, 3, nm.length, ...nm, ...(tempo ? [0, 255, 81, 3, us >> 16 & 255, us >> 8 & 255, us & 255] : [])]; let at = 0;
+    for (const [t, , m] of ev) { body.push(...vlq(t - at), ...m); at = t; } body.push(...vlq(total - at), 255, 47, 0); return [...str('MTrk'), ...u32(body.length), ...body];
+  };
+  const tr = [track(d.id, now.n, true)]; if (withBed && now.b.length) tr.push(track('backing', now.b));
+  return new Uint8Array([...str('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length, 1, 224, ...tr.flat()]);
+}
+return {IDEAS, DRUMS, SOUNDS, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
+})();
+/* tidbits-engine:end */
+</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), KIND = {bass: 'Bassline', chords: 'Chords', melody: 'Melody'}, BLACK = [1, 3, 6, 8, 10];
+const st = {d: null, bpm: 120, sound: '', on: [], base: null, now: null, drums: true, bed: true};
+let ctx, rig, timer, raf, pos = 0, nextT = 0, starts = [], playing = false, bag = [], view;
+const say = x => { $('said').textContent = x; };
+const refresh = () => { st.now = TB.current(st.d, st.on, st.base); draw(); };
+
+function pick(d) {
+  Object.assign(st, {d, bpm: d.bpm, sound: d.sounds[0], on: [], base: null}); say('');
+  document.body.dataset.type = d.type; $('kind').textContent = `${KIND[d.type]} in ${d.key}`; $('name').textContent = d.name; $('why').textContent = d.why; $('live').textContent = d.live;
+  $('bpm').value = d.bpm; $('bed').hidden = !d.bed.length; tempo();
+  $('twists').innerHTML = ''; $('twistText').textContent = 'Switch these on while it plays. They stack.';
+  d.tw.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { st.on[i] = !st.on[i]; b.setAttribute('aria-pressed', !!st.on[i]); $('twistText').textContent = st.on[i] ? t[1] : 'Off again.'; refresh(); }; $('twists').append(b); });
+  $('sounds').innerHTML = '';
+  d.sounds.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = TB.SOUNDS[s].name; b.setAttribute('aria-pressed', s === st.sound); b.onclick = () => { st.sound = s; [...$('sounds').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('sounds').append(b); });
+  for (const b of $('deck').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id === d.id);
+  history.replaceState(null, '', '#' + d.id); refresh();
+  if (playing) { stop(); start(); }
+}
+function another() { if (!bag.length) bag = TB.IDEAS.filter(d => d !== st.d).sort(() => Math.random() - .5); pick(bag.pop()); }
+function tempo() { $('bpmText').textContent = st.bpm + ' BPM'; if (rig) rig.tempo(st.bpm); }
+
+function draw() {
+  const d = st.d, ps = st.now.n.map(n => n.p), all = ps.length ? ps : d.n.map(n => n.p), old = view && view.d === d ? view : null;
+  let lo = Math.min(...all) - 2, hi = Math.max(...all) + 2; while (hi - lo < 11) { hi++; if (hi - lo < 11) lo--; }
+  if (old) { lo = Math.min(lo, old.lo); hi = Math.max(hi, old.hi); }
+  const W = 1040, X = 46, rh = Math.max(13, Math.min(24, 300 / (hi - lo + 1))), H = (hi - lo + 1) * rh, sw = (W - X) / d.steps; view = {d, lo, hi, W, X, rh, H, sw};
+  const field = getComputedStyle(document.body).getPropertyValue('--field'); let h = '';
+  for (let p = lo; p <= hi; p++) { const y = (hi - p) * rh, bl = BLACK.includes(p % 12); h += `<rect x="${X}" y="${y}" width="${W - X}" height="${rh}" fill="${bl ? '#1d1c16' : '#26251e'}"/>`; if (ps.includes(p) || p % 12 === 0) h += `<text x="${X - 8}" y="${y + rh / 2 + 4}" text-anchor="end" fill="${ps.includes(p) ? '#fff' : '#a5a294'}">${TB.label(p)}</text>`; }
+  for (let s = 0; s <= d.steps; s += d.steps > 32 ? 4 : 1) h += `<path d="M${X + s * sw} 0V${H}" stroke="${s % 16 ? s % 4 ? '#2f2e26' : '#45433a' : '#8b8878'}"/>`;
+  for (let s = 0; s < d.steps; s++) if (TB.DRUMS[d.drums].k.includes(s % 16)) h += `<circle cx="${X + (s + .5) * sw}" cy="${H + 12}" r="4" fill="#a5a294"/>`;
+  st.now.n.forEach((n, i) => { h += `<rect class="n" data-i="${i}" x="${X + n.s * sw + 1}" y="${(hi - n.p) * rh + 1}" width="${Math.max(5, Math.min(n.l, d.steps - n.s) * sw - 2)}" height="${rh - 2}" rx="3" fill="${field}" fill-opacity="${.4 + n.v * .6}" style="cursor:grab"/>`; });
+  h += `<path id="head" d="M0 0V${H}" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
+  $('roll').setAttribute('viewBox', `0 0 ${W} ${H + 24}`); $('roll').innerHTML = h;
+}
+const at = e => { const r = $('roll').getBoundingClientRect(), k = view.W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; return {s: Math.floor((x - view.X) / view.sw), p: view.hi - Math.floor(y / view.rh), ok: x >= view.X && y < view.H}; };
+function bake(ns) { const bedTwists = st.d.tw.map((t, i) => !!(t[3] && st.on[i])); st.base = ns; if (st.on.some(Boolean)) { // note twists become part of the edit
+    st.on = []; [...$('twists').children].forEach(b => b.setAttribute('aria-pressed', 'false')); if (bedTwists.some(Boolean)) $('twistText').textContent = 'Your edit kept the notes; the backing went back to the original.'; } refresh(); }
+let drag = null;
+$('roll').addEventListener('pointerdown', e => { const a = at(e); if (!a.ok) return; const i = e.target.dataset.i; drag = {a, i: i == null ? -1 : +i, moved: false, ns: st.now.n.map(n => ({...n}))}; if (drag.i >= 0) { e.preventDefault(); $('roll').setPointerCapture(e.pointerId); } });
+$('roll').addEventListener('pointermove', e => { if (!drag || drag.i < 0) return; const a = at(e), ds = a.s - drag.a.s, dp = a.p - drag.a.p; if (!drag.moved && !ds && !dp) return; if (drag.ds === ds && drag.dp === dp) return; drag.ds = ds; drag.dp = dp; drag.moved = true; const n = drag.ns[drag.i]; const ns = drag.ns.map((x, j) => j === drag.i ? {...n, s: Math.max(0, Math.min(st.d.steps - 1, n.s + ds)), p: Math.max(12, Math.min(108, Math.max(view.lo, Math.min(view.hi, n.p + dp))))} : x); if (rig && dp) blip(ns[drag.i].p); bake(ns); });
+$('roll').addEventListener('pointerup', e => { if (!drag) return; const g = drag; drag = null; if (g.moved) return; if (g.i >= 0) bake(g.ns.filter((_, j) => j !== g.i)); else { const a = at(e); if (a.ok && a.s === g.a.s && a.p === g.a.p) { blip(a.p); bake([...g.ns, {s: a.s, p: a.p, l: st.d.type === 'chords' ? 3 : 1, v: .8}]); } } });
+$('roll').addEventListener('pointercancel', () => { drag = null; });
+const blip = p => { if (rig && !playing) rig.play(st.sound, p, ctx.currentTime + .01, .2, .7, rig.main); };
+
+function start() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'playback'});
+  ctx.resume(); rig = new TB.Rig(ctx, st.bpm); rig.setIdea(st.d); pos = 0; nextT = ctx.currentTime + .08; starts = []; playing = true; $('play').textContent = 'Stop';
+  const tick = () => { while (nextT < ctx.currentTime + .2) { if (nextT > ctx.currentTime - .02) TB.schedule(rig, st, pos, nextT); starts.push([nextT, pos % st.d.steps, 15 / st.bpm]); pos++; nextT += 15 / st.bpm; } while (starts.length > 40) starts.shift(); };
+  tick(); timer = setInterval(tick, 40); const f = () => { if (!playing) return; const t = ctx.currentTime - (ctx.outputLatency || 0), c = starts.filter(x => x[0] <= t).pop(), hd = $('head'); if (c && hd) { hd.setAttribute('visibility', 'visible'); hd.setAttribute('transform', `translate(${view.X + (c[1] + Math.min(1, (t - c[0]) / c[2])) * view.sw} 0)`); } raf = requestAnimationFrame(f); }; f();
+}
+function stop() { playing = false; clearInterval(timer); cancelAnimationFrame(raf); if (rig) { const r = rig; r.out.gain.setTargetAtTime(0, ctx.currentTime, .012); setTimeout(() => { r.kill(); r.out.disconnect(); }, 90); rig = null; } $('play').textContent = 'Play'; $('head')?.setAttribute('visibility', 'hidden'); }
+function save(data, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+$('play').onclick = () => playing ? stop() : start(); $('next').onclick = another;
+for (const k of ['drums', 'bed']) $(k).onclick = () => { st[k] = !st[k]; $(k).setAttribute('aria-pressed', st[k]); };
+$('bpm').oninput = e => { st.bpm = +e.target.value; tempo(); };
+$('reset').onclick = () => { view = null; pick(st.d); say('Back to how it was.'); };
+$('midi').onclick = () => { save(TB.midiFile(st.d, st.now, st.bpm, st.bed), `${st.d.id} ${st.bpm}bpm.mid`, 'audio/midi'); say('MIDI saved.'); };
+$('wav').onclick = async () => { $('wav').disabled = true; say('Rendering…'); try { save(TB.wav(await TB.render({...st})), `${st.d.id} ${st.bpm}bpm.wav`, 'audio/wav'); say(`Saved what you hear: ${st.d.bars} bars at ${st.bpm} BPM.`); } catch (e) { say('Could not render: ' + e.message); } finally { $('wav').disabled = false; } };
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').click(); } else if (e.key.toLowerCase() === 'n' && !e.repeat) another(); });
+addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+for (const type of ['bass', 'chords', 'melody']) { const c = document.createElement('div'); c.innerHTML = `<h2>${{bass: 'Basslines', chords: 'Chords', melody: 'Melodies'}[type]}</h2>`; for (const d of TB.IDEAS.filter(x => x.type === type)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = d.id; b.textContent = d.name; b.onclick = () => { pick(d); scrollTo({top: 0}); }; c.append(b); } $('deck').append(c); }
+pick(TB.IDEAS.find(d => '#' + d.id === location.hash) || TB.IDEAS[Math.floor(Math.random() * 15)]);
+window.TIDBITS = {st, pick};
+})();
+</script>
+</body>
+</html>
