@@ -51,14 +51,15 @@ h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
 <label class="tempo"><span id="bpmText"></span><input id="bpm" type="range" min="70" max="150" aria-label="Tempo"></label>
 </div>
 <div class="rollbox"><svg id="roll" role="img" aria-label="Piano roll"></svg></div>
-<p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another.</p>
+<p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another, S tries the next sound.</p>
 <div class="cols">
 <section><h2>Mess with it</h2><div class="row" id="twists"></div><p id="twistText"></p></section>
 <section><h2>Sound</h2><div class="row" id="sounds"></div><p id="live"></p></section>
 </div>
 <div class="row" style="margin-top:26px">
 <button id="reset" type="button">Back to the original</button>
-<button id="wav" type="button">Save loop as WAV</button>
+<button id="wavSolo" type="button"></button>
+<button id="wav" type="button">WAV of everything you hear</button>
 <button id="midi" type="button">Save MIDI</button>
 <span id="said" role="status"></span>
 </div>
@@ -243,17 +244,21 @@ class Rig {
     this.tempo(bpm);
   }
   tempo(b) { this.dly.delayTime.setTargetAtTime(45 / b, this.c.currentTime, .03); }
-  setIdea(d) { this.main.gain.value = d.type === 'bass' ? 1 : 1.5; this.echoIn.gain.value = d.type === 'bass' ? 0 : d.echo || .14; this.fb.gain.value = d.echo ? .6 : .35; this.mainRev.gain.value = d.type === 'bass' ? 0 : .2; }
+  setIdea(d) { this.trim = TRIM[d.type]; this.main.gain.value = d.type === 'bass' ? 1 : 1.5; this.echoIn.gain.value = d.type === 'bass' ? 0 : d.echo || .14; this.fb.gain.value = d.echo ? .6 : .35; this.mainRev.gain.value = d.type === 'bass' ? 0 : .2; }
   room(sec) { const n = Math.floor(this.c.sampleRate * sec), b = this.c.createBuffer(2, n, this.c.sampleRate); let r = 11, e = 0; for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { r = (r * 16807) % 2147483647; const t = i / n; lp += (r / 1073741823.5 - 1 - lp) * (.55 - .45 * t); x[i] = lp * (1 - t) ** 3.2 * Math.min(1, i / 500); if (!ch) e += x[i] ** 2; } } const k = 1 / Math.sqrt(e); for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); for (let i = 0; i < n; i++) x[i] *= k; } return b; }
   keep(src, nodes, end) { src.stop(end); this.live.add(src); src.onended = () => { this.live.delete(src); nodes.forEach(n => n.disconnect()); }; }
   kill() { for (const s of this.live) try { s.stop(); } catch {} this.live.clear(); this.duck.gain.cancelScheduledValues(0); this.duck.gain.value = 1; }
   osc(type, f, t, det = 0) { const o = this.c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.start(t); return o; }
   play(name, p, t, len, v, to, from) {
     const c = this.c, f = hz(p), amp = c.createGain(), flt = c.createBiquadFilter(), src = [], extra = [amp, flt];
-    const S = SOUNDS[name], end = t + len + S.r * 5 + .05, k = v * v * .75 + v * .25;
-    const add = (type, mul, det, level, pan = 0) => { const o = this.osc(type, f * mul, t, det), g = c.createGain(); g.gain.value = level; if (from) { o.frequency.setValueAtTime(hz(from) * mul, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + .055); } o.connect(g); if (pan) { const q = c.createStereoPanner(); q.pan.value = pan; g.connect(q); q.connect(flt); extra.push(q); } else g.connect(flt); src.push(o); extra.push(g); return o; };
+    const S = SOUNDS[name], end = t + len + S.r * 5 + .05, k = (v * v * .75 + v * .25) * (to === this.main ? 10 ** ((this.trim?.[name] || 0) / 20) : 1);
+    const add = (type, mul, det, level, pan = 0, dest = flt) => { const o = this.osc(type, f * mul, t, det), g = c.createGain(); g.gain.value = level; if (from) { o.frequency.setValueAtTime(hz(from) * mul, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + .055); } o.connect(g); if (pan) { const q = c.createStereoPanner(); q.pan.value = pan; g.connect(q); q.connect(dest); extra.push(q); } else g.connect(dest); src.push(o); extra.push(g); return o; };
     const fm = (o, ratio, amount, dec) => { const m = this.osc('sine', f * ratio, t), g = c.createGain(); g.gain.setValueAtTime(f * amount * (.35 + v), t); g.gain.setTargetAtTime(f * amount * .08, t, dec); m.connect(g); g.connect(o.frequency); src.push(m); extra.push(g); };
-    flt.type = 'lowpass'; S.make({add, fm, flt, t, f, v, len, c});
+    // Parallel band-passes (a vowel, a wooden body); returns the input to feed.
+    const bands = list => { const i = c.createGain(); extra.push(i); for (const [bf, q, lv] of list) { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = bf; b.Q.value = q; g.gain.value = lv; i.connect(b); b.connect(g); g.connect(flt); extra.push(b, g); } return i; };
+    const breath = (level, bf, q, dec, hold = 0) => { const n = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.noise; n.loop = true; b.type = 'bandpass'; b.frequency.value = bf; b.Q.value = q; g.gain.setValueAtTime(level, t); g.gain.setTargetAtTime(level * hold, t, dec); n.connect(b); b.connect(g); g.connect(flt); n.start(t, (t * 3.7) % .5); src.push(n); extra.push(b, g); };
+    const vib = (os, depth, rate, wait) => { const l = this.osc('sine', rate, t), g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(f * depth, t + wait); l.connect(g); os.forEach(o => g.connect(o.frequency)); src.push(l); extra.push(g); };
+    flt.type = 'lowpass'; S.make({add, fm, bands, breath, vib, flt, t, f, v, len, c});
     amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(k * S.g, t + S.a);
     if (S.d) amp.gain.setTargetAtTime(k * S.g * S.s, t + S.a, S.d);
     const off = Math.max(t + S.a + .01, t + len); if (amp.gain.cancelAndHoldAtTime) amp.gain.cancelAndHoldAtTime(off); amp.gain.setTargetAtTime(0, off, S.r);
@@ -284,8 +289,39 @@ const SOUNDS = {
   pad: {name: 'Pad', g: .15, a: .14, d: 0, s: 1, r: .28, make(P) { P.add('sawtooth', 1, -12, .45, -.7); P.add('sawtooth', 1, 11, .45, .7); P.add('triangle', 1, 0, .5); P.flt.Q.value = .8; P.flt.frequency.setValueAtTime(500, P.t); P.flt.frequency.linearRampToValueAtTime(1700, P.t + Math.max(.3, P.len * .7)); }},
   pluck: {name: 'Pluck', g: .38, a: .002, d: .13, s: .12, r: .06, make(P) { P.add('sawtooth', 1, -6, .5, -.3); P.add('sawtooth', 1, 7, .5, .3); P.add('triangle', 1, 0, .4); sweep(P, 500, 3600, .07, 2); }},
   bell: {name: 'Glass', g: .24, a: .002, d: .35, s: .1, r: .2, make(P) { const o = P.add('sine', 1, 0, .85); P.fm(o, 3.5, 1.1, .14); P.add('sine', 2, 5, .16, .4); sweep(P, 6000, 0, .1, .4); }},
-  soft: {name: 'Soft lead', g: .3, a: .022, d: .4, s: .75, r: .08, make(P) { const o = P.add('triangle', 1, 0, .8), q = P.add('sawtooth', 1, 6, .2), l = P.add('sine', 5.2 / P.f, 0, 0), g = P.c.createGain(); g.gain.setValueAtTime(0, P.t); g.gain.linearRampToValueAtTime(P.f * .006, P.t + .5); l.connect(g); g.connect(o.frequency); g.connect(q.frequency); sweep(P, 1500, 1300, .25, .8); }},
+  soft: {name: 'Soft lead', g: .3, a: .022, d: .4, s: .75, r: .08, make(P) { const o = P.add('triangle', 1, 0, .8), q = P.add('sawtooth', 1, 6, .2); P.vib([o, q], .006, 5.2, .5); sweep(P, 1500, 1300, .25, .8); }},
+  // more basses
+  reese: {name: 'Reese', g: .4, a: .008, d: 0, s: 1, r: .03, drive: 1, make(P) { P.add('sawtooth', 1, -19, .24); P.add('sawtooth', 1, 17, .24); P.add('sawtooth', 1, 2, .16); P.add('sine', 1, 0, .36); P.flt.Q.value = 2; P.flt.frequency.setValueAtTime(420, P.t); P.flt.frequency.linearRampToValueAtTime(900 + 500 * P.v, P.t + Math.max(.12, P.len)); }},
+  organbass: {name: 'Organ bass', g: .4, a: .003, d: .11, s: .45, r: .02, make(P) { P.add('sine', 1, 0, .8); P.add('sine', 2, 0, .55); P.add('sine', 3, 0, .3); P.add('sine', 5, 0, .12); P.breath(.25, 1800, 1, .006); sweep(P, 900, 2600, .05, .5); }},
+  hollow: {name: 'Hollow', g: .36, a: .004, d: .25, s: .6, r: .025, make(P) { P.add('square', 1, 0, .5); P.add('square', 1, 8, .2); P.add('sine', 1, 0, .4); sweep(P, 260, 1000, .09, 2); }},
+  dirty: {name: 'Dirty', g: .3, a: .003, d: .3, s: .75, r: .02, drive: 1, make(P) { P.add('sawtooth', 1, 0, .9); P.add('square', 1, 7, .7); P.add('sine', 1, 0, .7); sweep(P, 650, 2600, .1, 5); }},
+  finger: {name: 'Fingered', g: .45, a: .004, d: .32, s: .22, r: .035, make(P) { const o = P.add('triangle', 1, 0, .8); P.fm(o, 1, .8, .09); P.add('sine', 2, 3, .16); P.breath(.3, 900, 1.2, .009); sweep(P, 420, 1500, .07, .7); }},
+  // more chord sounds
+  piano: {name: 'House piano', g: .2, a: .002, d: .42, s: .22, r: .08, make(P) { const o = P.add('triangle', 1, -4, .6, -.3), q = P.add('triangle', 1, 4, .6, .3); P.fm(o, 2, .5, .12); P.fm(q, 3, .35, .08); P.add('sawtooth', 1, 0, .16); P.breath(.18, 2400, 1, .008); sweep(P, 900 + P.f, 4600, .16, .5); }},
+  strings: {name: 'Strings', g: .13, a: .09, d: 0, s: 1, r: .2, make(P) { const a = P.add('sawtooth', 1, -15, .32, -.8), b = P.add('sawtooth', 1, -4, .32, -.25), c = P.add('sawtooth', 1, 6, .32, .3), d = P.add('sawtooth', 1, 14, .32, .8); P.vib([a, c], .0035, 5.4, .4); P.vib([b, d], .003, 4.7, .5); P.flt.Q.value = .5; P.flt.frequency.setValueAtTime(1500 + P.f, P.t); P.flt.frequency.linearRampToValueAtTime(2600 + P.f, P.t + .5); }},
+  dub: {name: 'Dub chord', g: .32, a: .003, d: .13, s: .18, r: .12, drive: 1, make(P) { const i = P.bands([[520 + 500 * P.v, 1.6, 1], [1700, 3, .45]]); P.add('sawtooth', 1, -7, .5, -.4, i); P.add('sawtooth', 1, 8, .5, .4, i); P.add('square', 1, 0, .2, 0, i); sweep(P, 700, 2400, .09, 1); }},
+  choir: {name: 'Choir', g: .3, a: .1, d: 0, s: 1, r: .22, make(P) { const i = P.bands([[430, 5, 1], [820, 7, .7], [2650, 9, .28]]); const a = P.add('sawtooth', 1, -11, .5, -.6, i), b = P.add('sawtooth', 1, 10, .5, .6, i); P.vib([a], .005, 5, .5); P.vib([b], .005, 5.6, .6); P.add('sine', 1, 0, .12); P.breath(.05, 3000, .8, .2, .5); P.flt.Q.value = .4; P.flt.frequency.setValueAtTime(4200, P.t); }},
+  warm: {name: 'Warm poly', g: .2, a: .012, d: .5, s: .55, r: .14, make(P) { P.add('sawtooth', 1, -7, .4, -.45); P.add('square', 1, 7, .28, .45); P.add('triangle', .5, 0, .22); sweep(P, 700 + P.f * .5, 1500, .35, 1.5); }},
+  // more melody sounds
+  kalimba: {name: 'Kalimba', g: .34, a: .002, d: .2, s: .06, r: .12, make(P) { const o = P.add('sine', 1, 0, .9); P.fm(o, 5.4, .5, .022); P.add('sine', 2.01, 0, .1, .3); P.breath(.16, 1900, 2, .008); sweep(P, 5000, 0, .1, .4); }},
+  marimba: {name: 'Marimba', g: .36, a: .002, d: .13, s: .03, r: .06, make(P) { P.add('sine', 1, 0, .9); const o = P.add('sine', 3.93, 0, .22); P.fm(o, 1, .3, .02); P.breath(.3, 700, 1.5, .006); sweep(P, 700 + P.f, 5200, .035, .4); }},
+  flute: {name: 'Breathy', g: .3, a: .035, d: .3, s: .8, r: .07, make(P) { const o = P.add('sine', 1, 0, .8), q = P.add('triangle', 1, 4, .25); P.add('sine', 2, 0, .1); P.vib([o, q], .006, 4.9, .6); P.breath(.3, P.f * 2.5, 1.4, .07, .3); sweep(P, 4200, 0, .1, .4); }},
+  square: {name: 'Square lead', g: .2, a: .005, d: .3, s: .65, r: .05, make(P) { const o = P.add('square', 1, -4, .45, -.25), q = P.add('square', 1, 5, .3, .25); P.vib([o, q], .004, 5.6, .45); sweep(P, 1100 + P.f, 2300, .14, 1.6); }},
+  wide: {name: 'Wide saw', g: .15, a: .006, d: .35, s: .7, r: .1, make(P) { for (const [d, p] of [[-17, -.8], [-8, .5], [0, 0], [9, -.5], [18, .8]]) P.add('sawtooth', 1, d, .28, p); sweep(P, 1400 + P.f, 3200, .22, .7); }},
 };
+// Everything on offer per kind of idea. The three an idea names itself come first.
+const CHOICES = {
+  bass: ['round', 'growl', 'sub', 'fm', 'acid', 'reese', 'organbass', 'hollow', 'dirty', 'finger'],
+  chords: ['keys', 'stab', 'pad', 'organ', 'piano', 'strings', 'dub', 'choir', 'warm', 'bell'],
+  melody: ['pluck', 'soft', 'bell', 'keys', 'kalimba', 'marimba', 'flute', 'square', 'wide', 'stab'],
+};
+// Level trims in dB, measured (tidbits-tests.mjs --browser), so switching sounds doesn't jump in loudness.
+const TRIM = {
+  bass: {sub: -1.5, acid: 3.3, fm: 2.4, organbass: 2.2, finger: 3.4},
+  chords: {keys: -2.8, organ: -1.1, pad: 2.1, strings: 7.1, warm: 3.6, dub: 2.4, choir: 5.3, bell: -3.4},
+  melody: {soft: -1.2, keys: 1.4, kalimba: -1.8, marimba: -1.1, square: 4.9, flute: -3.4, stab: 3.9, wide: 9},
+};
+for (const d of IDEAS) d.sounds = [...new Set([...d.sounds, ...CHOICES[d.type]])];
 // Schedule everything that starts inside one 16th step.
 function schedule(rig, st, i, t) {
   const {d, bpm, sound, now, drums, bed} = st, step = 15 / bpm, s = i % d.steps;
@@ -323,7 +359,7 @@ function midiFile(d, now, bpm, withBed) {
   const tr = [track(d.id, now.n, true)]; if (withBed && now.b.length) tr.push(track('backing', now.b));
   return new Uint8Array([...str('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length, 1, 224, ...tr.flat()]);
 }
-return {IDEAS, DRUMS, SOUNDS, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
+return {IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
 })();
 /* tidbits-engine:end */
 </script>
@@ -339,7 +375,7 @@ const refresh = () => { st.now = TB.current(st.d, st.on, st.base); draw(); };
 function pick(d) {
   Object.assign(st, {d, bpm: d.bpm, sound: d.sounds[0], on: [], base: null}); say('');
   document.body.dataset.type = d.type; $('kind').textContent = `${KIND[d.type]} in ${d.key}`; $('name').textContent = d.name; $('why').textContent = d.why; $('live').textContent = d.live;
-  $('bpm').value = d.bpm; $('bed').hidden = !d.bed.length; tempo();
+  $('wavSolo').textContent = `WAV of just the ${{bass: 'bass', chords: 'chords', melody: 'melody'}[d.type]}`; $('bpm').value = d.bpm; $('bed').hidden = !d.bed.length; tempo();
   $('twists').innerHTML = ''; $('twistText').textContent = 'Switch these on while it plays. They stack.';
   d.tw.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { st.on[i] = !st.on[i]; b.setAttribute('aria-pressed', !!st.on[i]); $('twistText').textContent = st.on[i] ? t[1] : 'Off again.'; refresh(); }; $('twists').append(b); });
   $('sounds').innerHTML = '';
@@ -388,8 +424,14 @@ for (const k of ['drums', 'bed']) $(k).onclick = () => { st[k] = !st[k]; $(k).se
 $('bpm').oninput = e => { st.bpm = +e.target.value; tempo(); };
 $('reset').onclick = () => { view = null; pick(st.d); say('Back to how it was.'); };
 $('midi').onclick = () => { save(TB.midiFile(st.d, st.now, st.bpm, st.bed), `${st.d.id} ${st.bpm}bpm.mid`, 'audio/midi'); say('MIDI saved.'); };
-$('wav').onclick = async () => { $('wav').disabled = true; say('Rendering…'); try { save(TB.wav(await TB.render({...st})), `${st.d.id} ${st.bpm}bpm.wav`, 'audio/wav'); say(`Saved what you hear: ${st.d.bars} bars at ${st.bpm} BPM.`); } catch (e) { say('Could not render: ' + e.message); } finally { $('wav').disabled = false; } };
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').click(); } else if (e.key.toLowerCase() === 'n' && !e.repeat) another(); });
+async function saveWav(solo) {
+  const x = {...st}; if (solo) x.drums = x.bed = false;
+  const part = {bass: 'bass', chords: 'chords', melody: 'melody'}[x.d.type], got = solo ? `just the ${part}` : [`the ${part}`, x.drums && 'drums', x.bed && x.now.b.length && 'backing'].filter(Boolean).join(' + ');
+  $('wav').disabled = $('wavSolo').disabled = true; say('Rendering…');
+  try { save(TB.wav(await TB.render(x)), `${x.d.id} ${solo ? part + ' only' : 'full'} ${x.bpm}bpm.wav`, 'audio/wav'); say(`Saved ${got}: ${x.d.bars} bars at ${x.bpm} BPM.`); } catch (e) { say('Could not render: ' + e.message); } finally { $('wav').disabled = $('wavSolo').disabled = false; }
+}
+$('wav').onclick = () => saveWav(false); $('wavSolo').onclick = () => saveWav(true);
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').click(); } else if (e.key.toLowerCase() === 'n' && !e.repeat) another(); else if (e.key.toLowerCase() === 's' && !e.repeat) $('sounds').children[(st.d.sounds.indexOf(st.sound) + 1) % st.d.sounds.length].click(); });
 addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
 for (const type of ['bass', 'chords', 'melody']) { const c = document.createElement('div'); c.innerHTML = `<h2>${{bass: 'Basslines', chords: 'Chords', melody: 'Melodies'}[type]}</h2>`; for (const d of TB.IDEAS.filter(x => x.type === type)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = d.id; b.textContent = d.name; b.onclick = () => { pick(d); scrollTo({top: 0}); }; c.append(b); } $('deck').append(c); }
 pick(TB.IDEAS.find(d => '#' + d.id === location.hash) || TB.IDEAS[Math.floor(Math.random() * 15)]);

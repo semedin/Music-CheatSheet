@@ -11,7 +11,7 @@ assert.equal(TB.IDEAS.length, 15); assert.equal(TB.midi('C3'), 60);
 let states = 0;
 for (const d of TB.IDEAS) {
   const plain = sig(TB.current(d));
-  assert.ok(d.sounds.length === 3 && d.sounds.every(s => TB.SOUNDS[s]), d.id);
+  assert.ok(d.sounds.length === 10 && d.sounds.every(s => TB.SOUNDS[s]), d.id);
   for (let m = 0; m < 8; m++) {
     const on = [m & 1, m & 2, m & 4], x = TB.current(d, on), tag = `${d.id} twists ${m}`; states++;
     assert.ok(x.n.length, tag + ' went silent');
@@ -39,16 +39,24 @@ if (process.argv.includes('--browser')) {
   await page.goto('file://' + file + '#offbeat');
   if (!process.argv.includes('--ui')) {
   const rows = await page.evaluate(async () => {
-    const out = [], jobs = TB.IDEAS.flatMap(d => ['full', 'solo', ...d.sounds.slice(1)].map(mode => [d, mode]));
+    // Loudest 400 ms after a rough K-weighting (cut the lows, lift the highs), in dB.
+    const loud = (L, R) => { let best = 0; const w = 17640, e = new Float64Array(L.length + 1); let lo = [0, 0], hp = [0, 0]; for (let i = 0; i < L.length; i++) { let q = 0; [L[i], R[i]].forEach((x, c) => { lo[c] += (x - lo[c]) * .0055; const y = x - lo[c]; hp[c] += (y - hp[c]) * .2; q += (hp[c] + (y - hp[c]) * 1.58) ** 2; }); e[i + 1] = e[i] + q; if (i >= w) best = Math.max(best, e[i + 1] - e[i + 1 - w]); } return 10 * Math.log10(best / w / 2); };
+    const out = [], jobs = TB.IDEAS.flatMap(d => ['full', 'solo'].map(mode => [d, mode]))
+      .concat(Object.entries({tresillo: 'bass', shape: 'chords', topnote: 'chords', three: 'melody'}).flatMap(([id, type]) => TB.CHOICES[type].map(s => [TB.IDEAS.find(d => d.id === id), s])));
     const worker = async () => { while (jobs.length) { const [d, mode] = jobs.shift();
       const full = mode === 'full', [L, R] = await TB.render({d, bpm: d.bpm, sound: TB.SOUNDS[mode] ? mode : d.sounds[0], now: TB.current(d), drums: full, bed: full});
       let e = 0, pk = 0, bad = 0; for (let i = 0; i < L.length; i++) { e += L[i] ** 2 + R[i] ** 2; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); if (!Number.isFinite(L[i])) bad++; }
-      out.push({id: d.id, mode, rms: +(10 * Math.log10(e / L.length / 2)).toFixed(1), peak: +pk.toFixed(2), seam: +Math.abs(L[0] - L.at(-1)).toFixed(3), bad});
+      out.push({id: d.id, mode, loud: +loud(L, R).toFixed(1), rms: +(10 * Math.log10(e / L.length / 2)).toFixed(1), peak: +pk.toFixed(2), seam: +Math.abs(L[0] - L.at(-1)).toFixed(3), bad});
     } };
     await Promise.all([1, 2, 3, 4].map(worker)); // four renders at a time
     return out;
   });
   console.table(rows);
+  // Switching sounds must not jump in level (chords: averaged over short stabs and held notes).
+  const level = {}; for (const r of rows) if (!['full', 'solo'].includes(r.mode)) { const k = {tresillo: 'bass', three: 'melody'}[r.id] || 'chords'; ((level[k] ??= {})[r.mode] ??= []).push(r.loud); }
+  const gaps = Object.fromEntries(Object.entries(level).map(([k, m]) => { const a = Object.entries(m).map(([n, x]) => [n, x.reduce((p, c) => p + c) / x.length]), mid = a.map(x => x[1]).sort((p, c) => p - c)[a.length >> 1]; return [k, Object.fromEntries(a.map(([n, x]) => [n, +(x - mid).toFixed(1)]))]; }));
+  console.log(gaps);
+  if (!process.argv.includes('--measure')) for (const [k, m] of Object.entries(gaps)) for (const [n, x] of Object.entries(m)) assert.ok(Math.abs(x) <= 2, `${k} ${n} is ${x} dB off the others`);
   for (const r of rows) { assert.equal(r.bad, 0); assert.ok(r.rms > -36 && r.peak < 1, JSON.stringify(r)); assert.ok(r.seam < .04, 'loop seam ' + JSON.stringify(r)); }
   console.log('PASS every loop renders clean.'); }
   if (process.argv.includes('--renders')) { await br.close(); process.exit(); }
@@ -62,7 +70,8 @@ if (process.argv.includes('--browser')) {
   assert.ok(await get(() => TIDBITS.st.now.n[0].p) > was, 'drag raises pitch'); assert.equal(await count(), n0 - 2);
   const rb = await page.locator('#roll').boundingBox(); await page.mouse.click(rb.x + rb.width * .055, rb.y + 6); assert.equal(await count(), n0 - 1, 'click adds');
   await page.click('#reset'); assert.equal(await count(), n0);
-  for (const id of ['wav', 'midi']) { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)]); assert.ok(fs.statSync(await dl.path()).size > 60, id); }
+  for (const id of ['wav', 'wavSolo', 'midi']) { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)]); assert.ok(fs.statSync(await dl.path()).size > 60, id); }
+  assert.equal(await page.locator('#sounds button').count(), 10); await page.keyboard.press('s'); assert.equal(await get(() => TIDBITS.st.sound), await get(() => TIDBITS.st.d.sounds[1]));
   const h = await page.textContent('#name'); await page.keyboard.press('n'); assert.notEqual(await page.textContent('#name'), h); await page.waitForTimeout(300); await page.keyboard.press('Space'); assert.equal(await page.textContent('#play'), 'Play');
   await get(() => TIDBITS.pick(TB.IDEAS.find(d => d.id === 'two'))); if (shots) { await page.waitForTimeout(350); await page.screenshot({path: shots + '/tidbits-chords.png', fullPage: true}); }
   await page.setViewportSize({width: 390, height: 844}); await get(() => TIDBITS.pick(TB.IDEAS.find(d => d.id === 'leap'))); await page.waitForTimeout(350);
