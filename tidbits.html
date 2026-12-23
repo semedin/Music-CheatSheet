@@ -32,6 +32,16 @@ h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
 .deck{margin-top:42px;border-top:2px solid var(--ink);padding-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 26px}
 .deck button{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:8px 10px;font-weight:600;line-height:1.25}
 .deck button[aria-current=true]{background:var(--ink);color:var(--field)}
+#puzzle{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:18px 0 20px;margin:0 0 28px}
+#puzzle>p{margin:0 0 14px;max-width:44em}
+.strip{display:flex;gap:8px;align-items:stretch;overflow-x:auto;padding:4px 4px 10px;margin:0 -4px 6px}
+.strip>button{flex:none}
+.side{border-style:dashed;min-width:92px}
+.tile{width:158px;text-align:left;padding:8px 10px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.tile svg{display:block;width:100%;height:34px}
+.tile.playing{box-shadow:inset 0 -6px 0 var(--deep)}
+#puzzle[data-n="1"] .many{display:none}
+#said,#told{font-weight:700}
 #said{min-height:1.5em;font-weight:700}
 @media(max-width:760px){.cols,.deck{grid-template-columns:1fr}.tempo{margin-left:0}main{padding-top:20px}}
 @media(prefers-reduced-motion:reduce){body{transition:none}}
@@ -51,7 +61,25 @@ h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
 <label class="tempo"><span id="bpmText"></span><input id="bpm" type="range" min="70" max="150" aria-label="Tempo"></label>
 </div>
 <div class="rollbox"><svg id="roll" role="img" aria-label="Piano roll"></svg></div>
-<p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another, S tries the next sound.</p>
+<p class="hint">Drag a note to move it. Click a note to remove it, click a gap to add one. The dots are the kick. Space plays, N deals another, S tries the next sound. In the puzzle: B before, A after, L another like this, M melt.</p>
+<section id="puzzle" data-n="1" aria-label="Puzzle">
+<h2>Build it out, half blind</h2>
+<p>Like this one? Ask what comes before it or after it. Each new piece only sees its neighbours, never the whole picture.</p>
+<div class="strip" id="strip"></div>
+<div class="row">
+<button id="like" type="button">Another like this</button>
+<button id="melt" type="button">Melt it</button>
+<button id="undo" type="button" hidden>Previous version</button>
+<button id="remove" class="many" type="button">Remove this piece</button>
+<button id="restore" type="button" hidden>Bring back my puzzle</button>
+<span id="told" role="status"></span>
+</div>
+<div class="row many" style="margin-top:9px">
+<button class="main" id="playAll" type="button">Play the puzzle</button>
+<button id="midiAll" type="button">MIDI of the puzzle</button>
+<button id="wavAll" type="button">WAV of the puzzle</button>
+</div>
+</section>
 <div class="cols">
 <section><h2>Mess with it</h2><div class="row" id="twists"></div><p id="twistText"></p></section>
 <section><h2>Sound</h2><div class="row" id="sounds"></div><p id="live"></p></section>
@@ -214,6 +242,7 @@ const IDEAS = [
      ['Answer yourself','Add the same notes, higher and quieter.',ns=>[...ns,...ns.map(n=>({...n,s:(n.s+8)%32,p:n.p+12,v:n.v*.5}))]]]},
 ];
 for (const d of IDEAS) d.steps = d.bars * 16;
+for (const k of Object.keys(DRUMS)) DRUMS[k + 'Air'] = {k: [], c: [], h: [], s: DRUMS[k].s}; // the same beat with the floor taken out
 
 function current(d, on = [], base = null) {
   let n = (base || d.n).map(x => ({...x})), b = d.bed.map(x => ({...x}));
@@ -224,6 +253,138 @@ function current(d, on = [], base = null) {
 // Swing in steps for a position; the same figure is used for sound and MIDI.
 const swing = (d, s) => Math.floor(s) % 2 ? d.sw : 0;
 const nudge = (s, p) => { const x = Math.sin(s * 91.7 + p * 13.3) * 43758.5; return (x - Math.floor(x) - .5) * .008; };
+
+/* ---------- the puzzle: a piece that fits before or after another ----------
+   Nothing is composed from nothing. A new piece takes a rhythm and a shape from the neighbour, from a related
+   tidbit or from a hand-written cell, puts them on new chords, and is made to join. It only ever sees its
+   neighbours, never the whole chain. 28 candidates are tried and the one that joins best is kept. */
+const SC = [0, 2, 3, 5, 7, 8, 10], mod = (a, b) => (a % b + b) % b;
+const TONIC = {offbeat: 9, tresillo: 5, rolling: 4, octave: 2, acid: 9, shape: 0, topnote: 9, royal: 9, two: 4, pedal: 2, three: 9, answer: 9, onenote: 0, leap: 2, echo: 4};
+const LIKE = {offbeat: ['octave', 'tresillo'], tresillo: ['offbeat', 'acid'], rolling: ['acid', 'offbeat'], octave: ['offbeat', 'tresillo'], acid: ['rolling', 'tresillo'],
+  shape: ['two'], topnote: ['royal', 'pedal'], royal: ['topnote', 'two'], two: ['royal', 'shape'], pedal: ['topnote'],
+  three: ['echo', 'onenote'], answer: ['leap', 'onenote'], onenote: ['answer', 'three'], leap: ['answer', 'echo'], echo: ['three', 'leap']};
+const FEEL = {octave: 'deep', shape: 'shape', two: 'deep', topnote: 'song', royal: 'song', answer: 'song', onenote: 'song', leap: 'song', echo: 'song'}; // the rest: club
+// Chords: semitones above home, and the quality.
+const CH = {i: [0, 'm'], II: [1, 'M'], III: [3, 'M'], iv: [5, 'm'], v: [7, 'v'], V: [7, 'D'], VI: [8, 'M'], VII: [10, 'S'], iii: [3, 'm'], vii: [10, 'm'], vi: [8, 'm'], IIIM: [4, 'M'], tt: [6, 'm']};
+const PLANS = {
+  club: ['i', 'i VI', 'i VII', 'iv i', 'VI VII', 'v i', 'VI i', 'i II', 'i i VI VII', 'iv iv VI VII'],
+  deep: ['iv i', 'VI V', 'iv v', 'i iv', 'VI VII', 'iv VII III VI', 'VI V i i', 'iv v i VI', 'VI v iv V'],
+  shape: ['iv i', 'i iii', 'vii i', 'iv iii', 'i vii', 'iii iv'],
+  song: ['VI VII', 'iv VI', 'III VII', 'VI i', 'VI VII i i', 'iv VI i VII', 'VI III VII i', 'i VII VI VI', 'VI VII v i', 'III VII iv VI', 'iv i VI V'],
+  wild: ['i II', 'VI vi', 'i vi', 'i tt', 'IIIM i', 'II vii', 'i vi III II', 'VI IIIM i II'],
+};
+const TONES = {club: {m: [0, 3, 7], M: [0, 4, 7], v: [0, 3, 7], D: [0, 4, 7], S: [0, 4, 7]}, song: {m: [0, 3, 7, 10], M: [0, 4, 7, 11], v: [0, 3, 7, 10], D: [0, 4, 7, 10], S: [0, 4, 7, 14]}, deep: {m: [3, 7, 10, 14], M: [4, 7, 11, 14], v: [0, 3, 7, 10], D: [0, 4, 7, 10], S: [4, 7, 10, 14]}, shape: {m: [3, 7, 10, 14], M: [4, 7, 11, 14], v: [3, 7, 10, 14], D: [4, 7, 10, 14], S: [4, 7, 10, 14]}};
+// Hand-written two-bar cells: step, value, length, velocity. Bass: semitones over the root. Melody: scale steps over home. Chords: value unused.
+const C = str => str.split(';').map(x => { const [s, x2, l, v] = x.trim().split(' ').map(Number); return {s, x: x2, l, v}; });
+const CELLS = {
+  bass: [C('0 0 3 .9; 6 0 1.4 .7; 11 -5 2 .8; 16 0 3 .9; 23 3 1 .7; 26 -2 2.4 .8'), C('2 0 .8 .8; 3 0 .7 .55; 6 0 1.5 .9; 10 0 .8 .8; 11 12 .7 .7; 14 -2 1.5 .8; 18 0 .8 .8; 19 0 .7 .55; 22 3 1.5 .9; 27 0 .7 .7; 30 7 1.4 .8'),
+    C('3 0 2.5 .9; 10 0 1 .7; 13 3 2 .85; 19 0 2.5 .9; 28 7 1 .7; 30 -2 1.5 .8'), C('0 0 1.5 .9; 3 0 .6 .55; 4 12 .8 .8; 7 0 .6 .6; 8 7 1.5 .85; 11 10 .7 .7; 12 12 1.5 .85; 16 0 1.5 .9; 19 0 .6 .55; 20 12 .8 .8; 24 7 1.5 .85; 27 3 .7 .7; 30 -2 1.4 .85')],
+  chords: [C('0 0 2.4 .85; 6 0 1.4 .65; 16 0 2.4 .85; 22 0 1.4 .65; 27 0 1 .5'), C('2 0 1 .75; 6 0 1 .6; 10 0 1 .75; 14 0 1 .6; 18 0 1 .75; 22 0 1 .6; 26 0 1 .75; 31 0 .8 .6'), C('0 0 6 .75; 7 0 1 .5; 10 0 5 .7; 16 0 6 .75; 26 0 5 .7'), C('3 0 1.2 .8; 6 0 1.2 .6; 11 0 2.6 .8; 19 0 1.2 .8; 22 0 1.2 .6; 27 0 3 .75'), C('0 0 14 .7; 16 0 14 .7')],
+  melody: [C('0 4 1.5 .85; 3 2 1.5 .65; 6 3 4 .8; 14 2 1 .6; 16 4 1.5 .85; 19 2 1.5 .65; 22 0 6 .8'), C('2 0 1 .65; 4 2 1 .7; 6 4 5 .9; 14 3 1.4 .65; 18 2 1 .7; 20 1 1 .65; 22 2 7 .8'), C('0 7 .8 .9; 3 7 .8 .6; 6 6 .8 .75; 11 4 2 .8; 19 4 .8 .6; 22 6 .8 .75; 26 4 3 .8'), C('4 2 6 .8; 12 3 3 .7; 16 4 9 .9; 28 1 3 .65')],
+};
+const rootOf = pc => 26 + mod(pc - 2, 12); // the working bass octave, D0 to C#1
+const lowSet = {offbeat: [9], tresillo: [5], rolling: [4], octave: [2, 7], acid: [9]};
+const chordAt = (d, s) => d.plan[Math.min(d.plan.length - 1, Math.floor(s / d.steps * d.plan.length))];
+const rootAt = (d, s) => d.plan ? mod(d.ton + CH[chordAt(d, s)][0], 12) : (l => l[Math.min(l.length - 1, Math.floor(s / 16 / (d.bars / l.length)))])(lowSet[d.id]);
+const home = pc => 57 + mod(pc - 9, 12);
+const toDeg = (p, ton) => { const q = p - home(ton), o = Math.floor(q / 12), x = q - o * 12; let b = 0; SC.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(SC[b] - x)) b = i; }); return o * 7 + b; };
+const fromDeg = (g, ton) => home(ton) + 12 * Math.floor(g / 7) + SC[mod(g, 7)];
+const snap = (p, pcs) => { for (let i = 0; i < 7; i++) for (const q of [p - i, p + i]) if (pcs.includes(mod(q, 12))) return q; return p; };
+const groups = ns => { const m = new Map(); for (const n of ns) { const k = Math.floor(n.s); if (!m.has(k)) m.set(k, []); m.get(k).push(n); } return [...m.values()]; };
+const material = (d, now, type) => type === 'bass' ? now.n.map(n => ({s: n.s, x: n.p - rootOf(rootAt(d, n.s)), l: n.l, v: n.v, sl: n.sl})) : type === 'melody' ? now.n.map(n => ({s: n.s, x: toDeg(n.p, d.ton), l: n.l, v: n.v})) : groups(now.n).map(g => ({s: Math.floor(g[0].s), x: 0, l: Math.max(...g.map(n => n.l)), v: Math.max(...g.map(n => n.v))}));
+const fit = (ev, from, to) => { const o = []; for (let r = 0; r * from < to; r++) for (const e of ev) if (e.s + r * from < to) o.push({...e, s: e.s + r * from}); return o; };
+function lowest(now, end, steps) { const w = [...now.b, ...now.n].filter(n => end ? n.s + n.l > steps - 12 : n.s < 8); return w.length ? mod(w.reduce((a, b) => b.p < a.p ? b : a).p, 12) : null; }
+function voicing(pcs, prev, center, hold) {
+  let best, cost = 1e9;
+  for (let p0 = 50; p0 <= 64; p0++) { const i = pcs.indexOf(mod(p0, 12)); if (i < 0) continue; const sorted = [...pcs].sort((a, b) => mod(a - p0, 12) - mod(b - p0, 12)), c = sorted.map(x => p0 + mod(x - p0, 12)), mean = c.reduce((a, b) => a + b) / c.length;
+    let k = Math.abs(mean - center) * .8 + (c[1] - c[0] < 2 ? 4 : 0) + (c.at(-1) - c.at(-2) < 2 ? 2 : 0); if (prev?.length) { for (const x of c) k += Math.min(...prev.map(y => Math.abs(x - y))) * .7; if (hold && c.at(-1) !== Math.max(...prev)) k += 9; } if (k < cost) { cost = k; best = c; } }
+  return best;
+}
+const NAMES1 = ['The lobster', 'A melting clock', 'The patient elephant', 'A drawer full of ants', 'The moustache', 'A burning giraffe', 'The sleeping horizon', 'An egg', 'The telephone', 'A long-legged shadow', 'The swan', 'A borrowed eyebrow', 'The staircase', 'A polite tiger', 'The other moon'];
+const NAMES2 = ['leaves by the window', 'forgets the time', 'orders dessert first', 'answers the wrong question', 'walks into the sea', 'pretends to be asleep', 'returns the key', 'counts backwards', 'keeps a straight face', 'misses the last train', 'waters the piano', 'dances with a chair', 'folds the map wrong', 'turns off the gravity', 'whispers it again'];
+const ROLES = {
+  before: {peek: 'Only scraps of what is coming, with the kick taken out.', runway: 'Starts thin and fills up, so the next piece feels like landing.', decoy: 'Sets off in its own direction, then turns and walks straight into the next piece.'},
+  after: {answer: 'Keeps the rhythm you just heard and moves it somewhere new.', lift: 'The same mood with the ceiling raised.', breath: 'Fewer, longer notes and no kick. Room to breathe.', side: 'A new rhythm from the same family.'},
+  like: {sibling: 'Same family, different face.'},
+};
+const MELTS = {
+  clocks: ['Time melted: everything is stretched by half.', (e, L) => e.map(x => ({...x, s: x.s * 1.5, l: x.l * 1.5})).filter(x => x.s < L)],
+  limp: ['It limps: 13 steps against a beat of 16.', (e, L) => fit(e.filter(x => x.s < 13), 13, L)],
+  back: ['It plays backwards.', (e, L) => e.map(x => ({...x, sl: false, s: Math.max(0, L - x.s - x.l)})).sort((a, b) => a.s - b.s)],
+  mirror: ['Up is down.', e => { const m = e.map(x => x.x).sort((a, b) => a - b)[e.length >> 1]; return e.map(x => ({...x, x: 2 * m - x.x})); }],
+  giant: ['Every third note grew very tall.', (e, L, type) => e.map((x, i) => i % 3 === 1 ? {...x, x: x.x + (type === 'melody' ? 7 : 12)} : x)],
+  room: ['The chords come from another dream.', e => e],
+};
+const GENERIC = {
+  bass: [['Leave a hole', 'The gap makes you want the next note more.', (ns, L) => { const i = ns.findIndex(n => n.s >= L / 2); return ns.length < 3 ? ns : ns.filter((_, j) => j !== (i < 0 ? ns.length - 1 : i)); }], ['Jump up at the end', 'Same note, one octave up.', ns => ns.map((n, i) => i === ns.length - 1 ? {...n, p: n.p + 12} : n)], ['Add the stumble', 'Quiet, short notes just before the main ones.', ns => { const t = new Set(ns.map(n => Math.floor(n.s))); return [...ns, ...ns.filter((n, i) => i % 2 && n.s >= 1 && !t.has(Math.floor(n.s) - 1)).map(n => ({...n, s: n.s - 1, l: .5, v: .42, sl: false}))]; }]],
+  chords: [['Roll the chord', 'The notes fall in one after another.', ns => strum(ns, .2)], ['Just the top two', 'Half the chord, and the ear fills in the rest.', ns => groups(ns).flatMap(g => g.sort((a, b) => b.p - a.p).slice(0, 2))], ['Chop it', 'Every chord becomes two short hits.', (ns, L) => ns.flatMap(n => [{...n, l: Math.min(n.l, 1.2)}, {...n, s: n.s + 3, l: 1, v: n.v * .65}]).filter(n => n.s < L)]],
+  melody: [['Come in late', 'Skip the first note.', ns => ns.length > 1 ? ns.slice(1) : ns], ['Throw some high', 'Every third note jumps an octave.', ns => ns.map((n, i) => i % 3 === 2 ? {...n, p: n.p + 12} : n)], ['Never answer', 'The ending goes missing.', (ns, L) => { const k = ns.filter(n => n.s < L * .7); return k.length ? k : ns; }]],
+};
+const signature = now => JSON.stringify(now.n.map(n => [+n.s.toFixed(2), n.p]));
+// ctx: {src, prev, next: {d, now}, where: 'before'|'after'|'like', role, melt: 0-3, seed, avoid: [signature], bpm}
+function suggest(ctx) {
+  let sd = (ctx.seed >>> 0) || 1; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, any = a => a[Math.floor(rnd() * a.length)];
+  const {src, prev, next, where} = ctx, S = src.d, type = S.type, fam = S.root || S.id, ton = S.ton, L = S.steps, feel = FEEL[fam] || 'club', avoid = new Set(ctx.avoid || []), melt = ctx.melt || 0;
+  const relatives = [[material(S, src.now, type), L, 'its neighbour'], ...LIKE[fam].map(id => { const d = IDEAS.find(x => x.id === id); return [material(d, current(d), type), d.steps, `“${d.name}”`]; }), ...CELLS[type].map(c => [c, 32, 'a new cell'])].filter(x => x[0].length);
+  const prevRoot = prev && lowest(prev.now, true, prev.d.steps), nextRoot = next && lowest(next.now, false, next.d.steps);
+  const edge = (x, end) => { if (!x || !x.now.n.length) return null; const g = groups(x.now.n); return g[end ? g.length - 1 : 0].map(n => n.p); };
+  const prevEdge = edge(prev, true), nextEdge = edge(next, false), srcMean = src.now.n.length ? src.now.n.reduce((a, n) => a + n.p, 0) / src.now.n.length : 62;
+  const srcOn = new Set(src.now.n.map(n => Math.floor(n.s))), srcSig = signature(src.now);
+  let role = ctx.role || any(Object.keys(ROLES[where])); // chosen once, so every kind of piece gets its turn
+  const make = () => {
+    const melts = []; while (melts.length < melt) { const m = any(Object.keys(MELTS).filter(k => type !== 'chords' || !['mirror', 'giant'].includes(k))); if (!melts.includes(m)) melts.push(m); }
+    const maxLen = S.bars === 2 ? 2 : 4, plan = any((melts.includes('room') ? PLANS.wild : PLANS[feel]).map(x => x.split(' ')).filter(x => x.length <= maxLen));
+    const d = {type, root: fam, ton, steps: L, bars: S.bars, plan}, own = ['answer', 'peek'].includes(role) || role === 'breath' && rnd() < .5, rh = own ? relatives[0] || any(relatives) : role === 'lift' ? any(relatives.slice(0, 2)) : any(relatives.length > 1 ? relatives.slice(1) : relatives);
+    let ev = fit(rh[0], rh[1], L).map(e => ({...e}));
+    // Rhythm from one place, tune from another.
+    let tune = null; if (type === 'melody' && (role === 'sibling' || role === 'side' || rnd() < .35)) { tune = any(relatives.filter(x => x !== rh).concat([rh])); const q = tune[0], k = Math.floor(rnd() * 3); ev = ev.map((e, i) => ({...e, x: q[(i + k) % q.length].x})); }
+    if (type === 'melody') { const sh = role === 'lift' ? 2 : any([-2, -1, 0, 0, 1, 2]); ev = ev.map(e => ({...e, x: e.x + sh})); }
+    for (const m of melts) ev = MELTS[m][1](ev, L, type);
+    if (role === 'peek') { const t = ev.filter(e => e.s % 32 >= 16); if (t.length) ev = t; ev = ev.map(e => ({...e, v: e.v * .85})); }
+    if (role === 'runway') ev = ev.filter((e, i) => e.s >= L / 2 || i % 2 === 0).map(e => ({...e, v: Math.min(1, e.v * (.7 + .4 * e.s / L))}));
+    if (role === 'breath') { const o = []; for (const e of ev) if (!o.length || e.s - o.at(-1).s >= (type === 'bass' ? 5 : 6)) o.push({...e, sl: false}); ev = o.map((e, i) => ({...e, l: Math.max(e.l, Math.min((o[i + 1]?.s ?? L) - e.s - .5, type === 'bass' ? 5 : 9))})); }
+    if (!ev.length) return null;
+    // Half of the time a repeated phrase gets a different ending.
+    if (type !== 'chords' && L === 64 && rnd() < .5) { const t = any([-2, -1, 1, 2]); ev = ev.map(e => e.s >= 56 ? {...e, x: e.x + (type === 'bass' ? 0 : t)} : e); }
+    const scale = SC.map(x => mod(x + ton, 12)), tones = s => { const [o, q] = CH[chordAt(d, s)]; return TONES[feel][q].map(x => mod(x + o + ton, 12)); };
+    let n;
+    if (type === 'bass') n = ev.map(e => { const pr = rootAt(d, e.s), [, q] = CH[chordAt(d, e.s)]; let p = rootOf(pr) + e.x; if (mod(e.x, 12)) p = snap(p, [...new Set([...scale, ...tones(e.s), mod(pr + 7, 12)])].filter(x => mod(x - pr, 12) !== 1 || q === 'v')); while (p < 26) p += 12; while (p > 57) p -= 12; return {s: e.s, p, l: e.l, v: e.v, sl: !!e.sl}; });
+    else if (type === 'melody') {
+      const near = prevEdge ? prevEdge.at(-1) : nextEdge ? nextEdge.at(-1) : srcMean; n = ev.map(e => { let p = fromDeg(e.x, ton); if (e.l >= 1.8 || e.s % 8 === 0) p = snap(p, tones(e.s)); return {s: e.s, p, l: e.l, v: e.v, sl: false}; });
+      const mean = n.reduce((a, x) => a + x.p, 0) / n.length, goal = (srcMean + near) / 2 + (role === 'lift' ? 5 : 0), oct = Math.round((goal - mean) / 12) * 12; n = n.map(x => { let p = x.p + oct; while (p < 52) p += 12; while (p > 86) p -= 12; return {...x, p}; });
+    } else {
+      let last = prevEdge || nextEdge, mem = {}; const mid = Math.max(56, Math.min(66, srcMean + (role === 'lift' ? 4 : 0)));
+      n = ev.flatMap(e => { const k = Math.min(plan.length - 1, Math.floor(e.s / L * plan.length)); if (!mem[k]) { const [o, q] = CH[plan[k]]; if (feel === 'shape') { const b = 48 + mod(ton + o, 12); mem[k] = TONES.shape[q].map(x => b + x - (b > 54 ? 12 : 0)); } else mem[k] = voicing(tones(e.s), last, mid, fam === 'topnote'); last = mem[k]; } const end = (k + 1) * L / plan.length; return mem[k].map(p => ({s: e.s, p, l: Math.max(.5, Math.min(e.l, end - e.s - .4)), v: e.v, sl: false})); });
+      // A long chord that straddles a change is struck again on the new one.
+      plan.forEach((_, k) => { const at = k * L / plan.length; if (k && !ev.some(e => e.s >= at && e.s < at + L / plan.length)) { const [o, q] = CH[plan[k]], c = feel === 'shape' ? TONES.shape[q].map(x => 48 + mod(ton + o, 12) + x) : voicing(TONES[feel][q].map(x => mod(x + o + ton, 12)), last, mid, false); last = c; n.push(...c.map(p => ({s: at, p, l: L / plan.length - 1, v: .65, sl: false}))); } });
+    }
+    // Make the last note lean on the first note of what follows.
+    let leaned = false; if (next && nextEdge && type !== 'chords' && role !== 'breath') { const t = type === 'bass' ? nextEdge[0] : nextEdge.at(-1), side = [t - 2, t + 2, t - 1, t + 1, t + 3].filter(p => scale.includes(mod(p, 12)) && p >= 26); let z = n.at(-1); if (z.s < L - 4) { z = {s: L - 2, p: t, l: 1.5, v: .7, sl: false}; n.push(z); } z.p = side.length ? side[0] : t; leaned = true; }
+    // Backing in the neighbour's manner, on the new chords.
+    const low = src.now.b.filter(x => x.p < 50), high = src.now.b.filter(x => x.p >= 50), seg = L / plan.length, b = [];
+    if (low.length) { const bass = s => fam === 'pedal' ? rootOf(ton) + (ton < 4 ? 12 : 0) : (x => x < 28 ? x + 12 : x)(rootOf(rootAt(d, s))); if (low.some(x => x.l >= 6)) plan.forEach((_, k) => b.push({s: k * seg, p: bass(k * seg), l: seg - 1.5, v: .75, sl: false})); else for (const x of low) b.push({...x, p: bass(x.s)}); }
+    if (high.length) { let last = groups(high)[0].map(x => x.p); const short = high.every(x => x.l < 4); plan.forEach((c, k) => { const [o, q] = CH[c]; last = voicing(TONES[feel === 'shape' ? 'deep' : feel][q].map(x => mod(x + o + ton, 12)), last, 60, false); const at = short ? k * seg + 4 : k * seg; b.push(...last.map(p => ({s: at, p, l: short ? 1 : seg - 1.5, v: .43, sl: false}))); }); }
+    const air = role === 'peek' || role === 'breath', base = S.drums.replace('Air', ''), names = plan.filter((c, i) => c !== plan[i - 1]).map(c => NAMES[mod(ton + CH[c][0], 12)] + ('mv'.includes(CH[c][1]) ? 'm' : ''));
+    const name = any(NAMES1) + ' ' + any(NAMES2);
+    Object.assign(d, {id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, bpm: ctx.bpm || S.bpm, drums: base + (air ? 'Air' : ''), sw: S.sw, key: S.key, echo: S.echo, n, bed: b, role, where, melt, sounds: S.sounds, live: S.live,
+      why: [ROLES[where][role], ...melts.map(m => MELTS[m][0]), own ? '' : rh[2] === 'a new cell' ? '' : rh[2] === 'its neighbour' ? '' : `The rhythm is borrowed from ${rh[2]}.`, `It moves over ${names.join(', ')}.`, leaned ? 'The last note leans into the next piece.' : ''].filter(Boolean).join(' ')});
+    d.tw = GENERIC[type]; const now = current(d), sig = signature(now); if (!now.n.length) return null;
+    // Score the join, the contrast and the clashes.
+    let k = rnd() * 2.5; if (avoid.has(sig)) k -= 50; if (sig === srcSig) k -= 50;
+    const on = new Set(now.n.map(x => Math.floor(x.s))), both = [...on].filter(x => srcOn.has(x)).length / new Set([...on, ...srcOn]).size; if (!own && both > .9) k -= 3; if (both < .12 && !melt) k -= 1.5;
+    const r0 = mod(ton + CH[plan[0]][0], 12), r1 = mod(ton + CH[plan.at(-1)][0], 12); if (prevRoot != null) k += r0 === prevRoot ? -1.5 : 1; if (nextRoot != null) { const m = mod(nextRoot - r1, 12); k += {0: -2, 5: 2, 2: 2, 11: 1.5, 7: 1, 4: 1}[m] ?? 0; }
+    if (type !== 'chords') { const f = now.n[0].p, j = prevEdge ? Math.abs(f - prevEdge.at(-1)) : 4; k -= j > 12 ? 3 : j > 7 ? 1 : 0; let jumps = 0; now.n.forEach((x, i) => { if (i && Math.abs(x.p - now.n[i - 1].p) > 12) jumps++; }); k -= jumps * (melt ? .3 : 1.5); if (new Set(now.n.map(x => x.p)).size < 3 && !['rolling', 'onenote'].includes(fam)) k -= 1.5; }
+    for (const x of now.n) for (const y of now.b) if (x.l >= 1.4 && x.s < y.s + y.l && y.s < x.s + x.l) { const g = mod(x.p - y.p, 12); if (g === 1 || (g === 11 && type === 'melody' && !tones(x.s).includes(mod(x.p, 12)))) k -= melt ? .4 : 1.2; }
+    return {k, d, sig};
+  };
+  let best = null; for (let i = 0; i < 28; i++) { const c = make(); if (c && (!best || c.k > best.k)) best = c; }
+  // This kind of piece has run dry: let another kind have a go rather than repeat.
+  for (let i = 0; i < 60 && best.k < -20; i++) { role = any(Object.keys(ROLES[where])); const c = make(); if (c && c.k > best.k) best = c; }
+  return best.d;
+}
+for (const d of IDEAS) d.ton = TONIC[d.id];
+// The chain as one long idea, for MIDI. parts: [{d, now}]
+function chain(parts) { let at = 0; const n = [], b = []; for (const {d, now} of parts) { const put = (to, a) => a.forEach(x => to.push({...x, s: x.s + at, l: Math.min(x.l, d.steps - x.s)})); put(n, now.n); put(b, now.b); at += d.steps; } return {d: {id: 'puzzle', steps: at, sw: parts[0].d.sw}, now: {n, b}}; }
 
 /* ---------- sound ---------- */
 const hz = p => 440 * 2 ** ((p - 69) / 12);
@@ -340,6 +501,13 @@ async function render(st, sr = 44100) {
   const fade = Math.round(.012 * sr);
   return [0, 1].map(ch => { const x = b.getChannelData(ch), y = x.slice(off, off + n); for (let i = 1; i <= fade; i++) { const k = 1 - (i - 1) / fade; y[n - i] = y[n - i] * (1 - k) + x[off - i] * k; } return y; });
 }
+// Each piece is rendered with its tail, and the tails are laid over the next piece.
+async function renderChain(parts, sr = 44100) {
+  const jobs = parts.map((st, i) => [st, i]), out = []; let total = 0; const starts = parts.map(st => { const a = total; total += st.d.steps * 15 / st.bpm; return a; });
+  const L = new Float32Array(Math.round((total + 2.5) * sr)), R = new Float32Array(L.length);
+  const work = async () => { while (jobs.length) { const [st, i] = jobs.shift(), len = st.d.steps * 15 / st.bpm, ctx = new OfflineAudioContext(2, Math.round((len + 2.4) * sr), sr), rig = new Rig(ctx, st.bpm); rig.setIdea(st.d); rig.dly.delayTime.cancelScheduledValues(0); rig.dly.delayTime.value = 45 / st.bpm; for (let s = 0; s < st.d.steps; s++) schedule(rig, st, s, .01 + s * 15 / st.bpm); const b = await ctx.startRendering(), off = Math.round(starts[i] * sr), fade = Math.round(.4 * sr); [L, R].forEach((o, c) => { const x = b.getChannelData(c); for (let k = 0; k < x.length && off + k < o.length; k++) o[off + k] += x[k] * Math.min(1, (x.length - k) / fade); }); } };
+  await Promise.all([work(), work(), work()]); return [L, R];
+}
 function wav([L, R], sr = 44100) {
   let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const k = pk > .97 ? .97 / pk : 1;
   const b = new DataView(new ArrayBuffer(44 + L.length * 6)), s = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -359,7 +527,7 @@ function midiFile(d, now, bpm, withBed) {
   const tr = [track(d.id, now.n, true)]; if (withBed && now.b.length) tr.push(track('backing', now.b));
   return new Uint8Array([...str('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length, 1, 224, ...tr.flat()]);
 }
-return {IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
+return {suggest, chain, renderChain, signature, GENERIC, ROLES, TONIC, IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midiFile, label, midi, swing};
 })();
 /* tidbits-engine:end */
 </script>
@@ -368,24 +536,65 @@ return {IDEAS, DRUMS, SOUNDS, CHOICES, Rig, current, schedule, render, wav, midi
 'use strict';
 const $ = id => document.getElementById(id), KIND = {bass: 'Bassline', chords: 'Chords', melody: 'Melody'}, BLACK = [1, 3, 6, 8, 10];
 const st = {d: null, bpm: 120, sound: '', on: [], base: null, now: null, drums: true, bed: true};
-let ctx, rig, timer, raf, pos = 0, nextT = 0, starts = [], playing = false, bag = [], view;
-const say = x => { $('said').textContent = x; };
-const refresh = () => { st.now = TB.current(st.d, st.on, st.base); draw(); };
+let ctx, rig, timer, raf, nextT = 0, starts = [], playing = '', at_ = {i: 0, s: 0}, bag = [], view;
+let pz = [], sel = 0, stash = null; // pz: pieces, each {takes: [{d, on, base, sound}], at}
+const PART = {bass: 'bass', chords: 'chords', melody: 'melody'}, KEEP = 'tidbits:puzzle';
+const say = x => { $('said').textContent = x; $('told').textContent = ''; }, tell = x => { $('told').textContent = x; $('said').textContent = ''; };
+const take = i => pz[i].takes[pz[i].at];
+const part = i => { const k = take(i); return {d: k.d, now: TB.current(k.d, k.on, k.base), sound: k.sound, bpm: st.bpm, drums: st.drums, bed: st.bed}; };
+const refresh = () => { st.now = TB.current(st.d, st.on, st.base); Object.assign(take(sel), {on: [...st.on], base: st.base, sound: st.sound}); draw(); strip(); store(); };
+function store() { try { if (pz.length > 1) localStorage.setItem(KEEP, JSON.stringify({bpm: st.bpm, pz: pz.map(p => ({at: 0, takes: [p.takes[p.at]]}))})); } catch { /* private mode */ } }
+function recall() { try { const x = JSON.parse(localStorage.getItem(KEEP)); for (const p of x.pz) for (const t of p.takes) { const o = TB.IDEAS.find(d => d.id === t.d.id); t.d = o || {...t.d, tw: TB.GENERIC[t.d.type]}; TB.current(t.d, t.on, t.base); } return x.pz.length > 1 ? x : null; } catch { return null; } }
 
-function pick(d) {
-  Object.assign(st, {d, bpm: d.bpm, sound: d.sounds[0], on: [], base: null}); say('');
+// Show one version of one piece.
+function show(k) {
+  const d = k.d; Object.assign(st, {d, sound: k.sound, on: [...k.on], base: k.base});
   document.body.dataset.type = d.type; $('kind').textContent = `${KIND[d.type]} in ${d.key}`; $('name').textContent = d.name; $('why').textContent = d.why; $('live').textContent = d.live;
-  $('wavSolo').textContent = `WAV of just the ${{bass: 'bass', chords: 'chords', melody: 'melody'}[d.type]}`; $('bpm').value = d.bpm; $('bed').hidden = !d.bed.length; tempo();
+  $('wavSolo').textContent = `WAV of just the ${PART[d.type]}`; $('bed').hidden = !d.bed.length; $('bpm').value = st.bpm; tempo();
   $('twists').innerHTML = ''; $('twistText').textContent = 'Switch these on while it plays. They stack.';
-  d.tw.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { st.on[i] = !st.on[i]; b.setAttribute('aria-pressed', !!st.on[i]); $('twistText').textContent = st.on[i] ? t[1] : 'Off again.'; refresh(); }; $('twists').append(b); });
+  d.tw.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t[0]; b.setAttribute('aria-pressed', !!st.on[i]); b.onclick = () => { st.on[i] = !st.on[i]; b.setAttribute('aria-pressed', !!st.on[i]); $('twistText').textContent = st.on[i] ? t[1] : 'Off again.'; refresh(); }; $('twists').append(b); });
   $('sounds').innerHTML = '';
-  d.sounds.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = TB.SOUNDS[s].name; b.setAttribute('aria-pressed', s === st.sound); b.onclick = () => { st.sound = s; [...$('sounds').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('sounds').append(b); });
-  for (const b of $('deck').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id === d.id);
-  history.replaceState(null, '', '#' + d.id); refresh();
-  if (playing) { stop(); start(); }
+  d.sounds.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = TB.SOUNDS[s].name; b.setAttribute('aria-pressed', s === st.sound); b.onclick = () => { st.sound = s; [...$('sounds').children].forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); }; $('sounds').append(b); });
+  for (const b of $('deck').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id === (d.root || d.id));
+  refresh();
 }
+const fresh = (d, sound) => ({d, on: [], base: null, sound: sound || d.sounds[0]});
+// Start over from one of the 15. A puzzle in progress is put aside, not lost.
+function pick(d) {
+  if (pz.length > 1) { stash = {pz, sel, bpm: st.bpm}; tell('Your puzzle is put aside.'); } else say('');
+  $('restore').hidden = !stash; pz = [{takes: [fresh(d)], at: 0}]; sel = 0; st.bpm = d.bpm; view = null; history.replaceState(null, '', '#' + d.id); show(take(0));
+  if (playing) { stop(); start('piece'); }
+}
+function select(i) { sel = i; view = null; show(take(i)); if (playing === 'piece') { stop(); start('piece'); } }
 function another() { if (!bag.length) bag = TB.IDEAS.filter(d => d !== st.d).sort(() => Math.random() - .5); pick(bag.pop()); }
 function tempo() { $('bpmText').textContent = st.bpm + ' BPM'; if (rig) rig.tempo(st.bpm); }
+
+const seed = () => Math.floor(Math.random() * 2 ** 32), sigs = () => pz.flatMap(p => p.takes.map(k => TB.signature(TB.current(k.d, k.on, k.base))));
+function add(where) {
+  const i = where === 'before' ? sel : sel + 1, src = part(sel), d = TB.suggest({src, where, prev: i > 0 ? part(i - 1) : null, next: i < pz.length ? part(i) : null, seed: seed(), avoid: sigs(), bpm: st.bpm});
+  pz.splice(i, 0, {takes: [fresh(d, st.sound)], at: 0, where}); sel = i; view = null; show(take(i)); tell(where === 'before' ? 'Playing it into yours.' : 'Playing yours into it.');
+  stop(); start('puzzle', where === 'before' ? i : i - 1); $('strip').querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'});
+}
+// A new version in the same place, from the same family. Melting goes one step stranger each time.
+function again(melt) {
+  const p = pz[sel], k = take(sel), g = !!k.d.role, prev = sel ? part(sel - 1) : null, next = sel < pz.length - 1 ? part(sel + 1) : null;
+  const src = g && k.d.where === 'before' && next || g && k.d.where === 'after' && prev || part(sel), like = !g || src.d === k.d;
+  const d = TB.suggest({src: melt ? part(sel) : src, where: like ? 'like' : k.d.where, role: like ? 'sibling' : k.d.role, prev, next, melt: melt ? Math.min(3, (k.d.melt || 0) + 1) : 0, seed: seed(), avoid: sigs(), bpm: st.bpm});
+  p.takes.splice(p.at + 1); p.takes.push(fresh(d, st.sound)); p.at++; view = null; show(take(sel)); tell(melt ? 'Melted. Press it again to go further.' : 'Same family, new version.');
+  const mode = pz.length > 1 ? 'puzzle' : 'piece'; stop(); start(mode, d.where === 'before' || !sel ? sel : sel - 1);
+}
+function strip() {
+  const box = $('strip'), x = box.scrollLeft; $('puzzle').dataset.n = pz.length; box.innerHTML = '';
+  const side = (id, text, where) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'side'; b.textContent = text; b.onclick = () => add(where); return b; };
+  pz.forEach((p, i) => {
+    if (i === sel) box.append(side('before', '+ Before', 'before'));
+    const k = take(i), now = TB.current(k.d, k.on, k.base), ps = now.n.map(n => n.p), lo = Math.min(...ps), span = Math.max(8, Math.max(...ps) - lo), b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.dataset.i = i; b.setAttribute('aria-pressed', i === sel); b.onclick = () => select(i);
+    b.innerHTML = `<svg viewBox="0 0 ${k.d.steps} 34" preserveAspectRatio="none" aria-hidden="true">${now.n.map(n => `<rect x="${n.s}" y="${29 - (n.p - lo) / span * 28}" width="${Math.max(.6, Math.min(n.l, k.d.steps - n.s) - .2)}" height="4" fill="currentColor"/>`).join('')}</svg><span></span>`; b.lastChild.textContent = k.d.name; box.append(b);
+    if (i === sel) box.append(side('after', 'After +', 'after'));
+  });
+  box.scrollLeft = x; $('undo').hidden = !pz[sel].at;
+}
 
 function draw() {
   const d = st.d, ps = st.now.n.map(n => n.p), all = ps.length ? ps : d.n.map(n => n.p), old = view && view.d === d ? view : null;
@@ -410,32 +619,47 @@ $('roll').addEventListener('pointerup', e => { if (!drag) return; const g = drag
 $('roll').addEventListener('pointercancel', () => { drag = null; });
 const blip = p => { if (rig && !playing) rig.play(st.sound, p, ctx.currentTime + .01, .2, .7, rig.main); };
 
-function start() {
+function start(mode = 'piece', from = 0) {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'playback'});
-  ctx.resume(); rig = new TB.Rig(ctx, st.bpm); rig.setIdea(st.d); pos = 0; nextT = ctx.currentTime + .08; starts = []; playing = true; $('play').textContent = 'Stop';
-  const tick = () => { while (nextT < ctx.currentTime + .2) { if (nextT > ctx.currentTime - .02) TB.schedule(rig, st, pos, nextT); starts.push([nextT, pos % st.d.steps, 15 / st.bpm]); pos++; nextT += 15 / st.bpm; } while (starts.length > 40) starts.shift(); };
-  tick(); timer = setInterval(tick, 40); const f = () => { if (!playing) return; const t = ctx.currentTime - (ctx.outputLatency || 0), c = starts.filter(x => x[0] <= t).pop(), hd = $('head'); if (c && hd) { hd.setAttribute('visibility', 'visible'); hd.setAttribute('transform', `translate(${view.X + (c[1] + Math.min(1, (t - c[0]) / c[2])) * view.sw} 0)`); } raf = requestAnimationFrame(f); }; f();
+  ctx.resume(); rig = new TB.Rig(ctx, st.bpm); rig.setIdea(st.d); at_ = {i: from, s: 0}; nextT = ctx.currentTime + .08; starts = []; playing = mode; $('play').textContent = mode === 'piece' ? 'Stop' : 'Play'; $('playAll').textContent = mode === 'puzzle' ? 'Stop' : 'Play the puzzle';
+  const tick = () => {
+    while (nextT < ctx.currentTime + .2) {
+      const i = playing === 'piece' ? sel : at_.i % pz.length, x = part(i); if (at_.s >= x.d.steps) { at_ = {i: i + 1, s: 0}; continue; }
+      if (nextT > ctx.currentTime - .02) TB.schedule(rig, x, at_.s, nextT); starts.push([nextT, at_.s, 15 / st.bpm, i]); at_.s++; nextT += 15 / st.bpm;
+    }
+    while (starts.length > 40) starts.shift();
+  };
+  tick(); timer = setInterval(tick, 40);
+  const f = () => { if (!playing) return; const t = ctx.currentTime - (ctx.outputLatency || 0), c = starts.filter(x => x[0] <= t).pop(), hd = $('head'); if (c && hd) { hd.setAttribute('visibility', c[3] === sel ? 'visible' : 'hidden'); hd.setAttribute('transform', `translate(${view.X + (c[1] + Math.min(1, (t - c[0]) / c[2])) * view.sw} 0)`); for (const b of $('strip').querySelectorAll('.tile')) b.classList.toggle('playing', playing === 'puzzle' && +b.dataset.i === c[3]); } raf = requestAnimationFrame(f); }; f();
 }
-function stop() { playing = false; clearInterval(timer); cancelAnimationFrame(raf); if (rig) { const r = rig; r.out.gain.setTargetAtTime(0, ctx.currentTime, .012); setTimeout(() => { r.kill(); r.out.disconnect(); }, 90); rig = null; } $('play').textContent = 'Play'; $('head')?.setAttribute('visibility', 'hidden'); }
+function stop() { playing = ''; clearInterval(timer); cancelAnimationFrame(raf); if (rig) { const r = rig; r.out.gain.setTargetAtTime(0, ctx.currentTime, .012); setTimeout(() => { r.kill(); r.out.disconnect(); }, 90); rig = null; } $('play').textContent = 'Play'; $('playAll').textContent = 'Play the puzzle'; $('head')?.setAttribute('visibility', 'hidden'); for (const b of $('strip').querySelectorAll('.tile')) b.classList.remove('playing'); }
 function save(data, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
-$('play').onclick = () => playing ? stop() : start(); $('next').onclick = another;
+$('play').onclick = () => { const was = playing; if (was) stop(); if (was !== 'piece') start('piece'); };
+$('playAll').onclick = () => { const was = playing; if (was) stop(); if (was !== 'puzzle') start('puzzle'); };
+$('like').onclick = () => again(false); $('melt').onclick = () => again(true);
+$('undo').onclick = () => { pz[sel].at--; view = null; show(take(sel)); tell('The version before that.'); };
+$('remove').onclick = () => { const on = playing; stop(); pz.splice(sel, 1); sel = Math.min(sel, pz.length - 1); view = null; show(take(sel)); if (on) start(pz.length > 1 ? on : 'piece'); };
+$('restore').onclick = () => { stop(); const now = pz.length > 1 ? {pz, sel, bpm: st.bpm} : null; ({pz, sel} = stash); st.bpm = stash.bpm; stash = now; $('restore').hidden = !stash; view = null; show(take(sel)); tell('Your puzzle is back.'); };
+$('midiAll').onclick = () => { const c = TB.chain(pz.map((_, i) => part(i))); save(TB.midiFile(c.d, c.now, st.bpm, st.bed), `puzzle ${pz.length} pieces ${st.bpm}bpm.mid`, 'audio/midi'); tell(`Saved ${pz.length} pieces as one MIDI file.`); };
+$('wavAll').onclick = async () => { $('wavAll').disabled = true; tell('Rendering the puzzle…'); try { save(TB.wav(await TB.renderChain(pz.map((_, i) => part(i)))), `puzzle ${pz.length} pieces ${st.bpm}bpm.wav`, 'audio/wav'); tell('Saved the puzzle as you hear it.'); } catch (e) { say('Could not render: ' + e.message); } finally { $('wavAll').disabled = false; } }; $('next').onclick = another;
 for (const k of ['drums', 'bed']) $(k).onclick = () => { st[k] = !st[k]; $(k).setAttribute('aria-pressed', st[k]); };
-$('bpm').oninput = e => { st.bpm = +e.target.value; tempo(); };
-$('reset').onclick = () => { view = null; pick(st.d); say('Back to how it was.'); };
+$('bpm').oninput = e => { st.bpm = +e.target.value; tempo(); store(); };
+$('reset').onclick = () => { view = null; if (pz.length === 1) st.bpm = st.d.bpm; show(fresh(st.d, st.sound)); say('Back to how it was.'); };
 $('midi').onclick = () => { save(TB.midiFile(st.d, st.now, st.bpm, st.bed), `${st.d.id} ${st.bpm}bpm.mid`, 'audio/midi'); say('MIDI saved.'); };
 async function saveWav(solo) {
   const x = {...st}; if (solo) x.drums = x.bed = false;
-  const part = {bass: 'bass', chords: 'chords', melody: 'melody'}[x.d.type], got = solo ? `just the ${part}` : [`the ${part}`, x.drums && 'drums', x.bed && x.now.b.length && 'backing'].filter(Boolean).join(' + ');
+  const what = PART[x.d.type], got = solo ? `just the ${what}` : [`the ${what}`, x.drums && 'drums', x.bed && x.now.b.length && 'backing'].filter(Boolean).join(' + ');
   $('wav').disabled = $('wavSolo').disabled = true; say('Rendering…');
-  try { save(TB.wav(await TB.render(x)), `${x.d.id} ${solo ? part + ' only' : 'full'} ${x.bpm}bpm.wav`, 'audio/wav'); say(`Saved ${got}: ${x.d.bars} bars at ${x.bpm} BPM.`); } catch (e) { say('Could not render: ' + e.message); } finally { $('wav').disabled = $('wavSolo').disabled = false; }
+  try { save(TB.wav(await TB.render(x)), `${x.d.id} ${solo ? what + ' only' : 'full'} ${x.bpm}bpm.wav`, 'audio/wav'); say(`Saved ${got}: ${x.d.bars} bars at ${x.bpm} BPM.`); } catch (e) { say('Could not render: ' + e.message); } finally { $('wav').disabled = $('wavSolo').disabled = false; }
 }
 $('wav').onclick = () => saveWav(false); $('wavSolo').onclick = () => saveWav(true);
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').click(); } else if (e.key.toLowerCase() === 'n' && !e.repeat) another(); else if (e.key.toLowerCase() === 's' && !e.repeat) $('sounds').children[(st.d.sounds.indexOf(st.sound) + 1) % st.d.sounds.length].click(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').click(); } else if (e.key.toLowerCase() === 'n' && !e.repeat) another(); else if (!e.repeat && {b: 1, a: 1, l: 1, m: 1}[e.key.toLowerCase()]) ({b: () => add('before'), a: () => add('after'), l: () => again(false), m: () => again(true)})[e.key.toLowerCase()](); else if (e.key.toLowerCase() === 's' && !e.repeat) $('sounds').children[(st.d.sounds.indexOf(st.sound) + 1) % st.d.sounds.length].click(); });
 addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
 for (const type of ['bass', 'chords', 'melody']) { const c = document.createElement('div'); c.innerHTML = `<h2>${{bass: 'Basslines', chords: 'Chords', melody: 'Melodies'}[type]}</h2>`; for (const d of TB.IDEAS.filter(x => x.type === type)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = d.id; b.textContent = d.name; b.onclick = () => { pick(d); scrollTo({top: 0}); }; c.append(b); } $('deck').append(c); }
+stash = recall(); if (stash) stash.sel = 0;
 pick(TB.IDEAS.find(d => '#' + d.id === location.hash) || TB.IDEAS[Math.floor(Math.random() * 15)]);
-window.TIDBITS = {st, pick};
+window.TIDBITS = {st, pick, add, again, get pz() { return pz; }, get sel() { return sel; }, get playing() { return playing; }, part};
 })();
 </script>
 </body>
