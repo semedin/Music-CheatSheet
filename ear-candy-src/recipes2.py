@@ -422,7 +422,6 @@ def _():
     d = A; e = d + 2; h = hp(ns(e), 1800, 1) * (1 + .15 * wander(e, 3))[:, None]; s = freeze(raw('Vainamoinen')[N(.1):N(1.2)], e * 1.02, .3); w = warp(s, 1 + .006 * np.sin(2 * np.pi * .9 * T(e)) + .003 * wander(e, 6)); w = lp(hp(w, 250), 2200) * (.6 + .4 * wander(e, .5))[:, None]
     drop = 1 - .5 * np.clip(wander(e, 2.5) * 3 - 2, 0, 1); return bed(E(sat(mix((norm(h), 0, .14), (norm(w), 0, .55)), 1.8), drop), d)
 
-@atmos('Vakijoukko', 'Crowd Murmur')
 def _():
     d = A; o = []; r = dsp.rng; vs = 'aeiouyo'
     for k in range(64):                      # 64 talkers, each with pitch, tract size, rhythm and distance of their own
@@ -482,28 +481,21 @@ def _():
     return bed(sat(mix((norm(o), 0, .7), (E(norm(z), np.clip(.4 + wander(e, .8), 0, 1)), 0, .22), (norm(w), 0, .3)), 1.8), d)
 
 # ===================================================================== VOICES
-@snd('Sisu', 'Word Sisu Dark Robot F')
 def _():
     w = spoken('sisu'); d = len(w) / SR; f = np.full(len(w), hz(41)); c = supersaw(f, 7, .15) + .5 * supersaw(f * 2, 5, .1) + .25 * np.stack([dsp.rng.standard_normal(len(w))] * 2, 1); y = vocode(w, c); return verb(echo(sat(y, 2.4), H * .75, .45, 5, .3, 350, 3500), 1.5, .2, .5, 1.3)
 
-@snd('Syvemmalle', 'Word Deeper Pitched Down')
 def _():
     w = spoken('syvemmalle'); y = semis(w, -5); y = mix((y, 0), (semis(w, -12), 0, .5)); y = wide(sat(lp(norm(y), 4200, 1), 2.5), 14, .6); return verb(echo(y, H, .4, 4, .25, 200, 2200), 2.2, .26, .6, 1.6)
 
-@snd('Hiljaa', 'Word Hush Whispered')
 def _():
     w = spoken('hiljaa'); y = vocode(w, ns(len(w) / SR + .01), 28, 200, 13000, .01); return verb(tilt_(y), 2.4, .34, .3, 1.4)
-def tilt_(y): return y + .5 * hp(y, 5000, 1)
 
-@snd('Tanssi', 'Word Dance Chord Vocoder Fm')
 def _():
     w = spoken('tanssi'); c = chord((53, 60, 63, 68, 72), len(w) / SR + .01, .14) + .12 * ns(len(w) / SR + .01); y = vocode(w, c, 26); return verb(chorus(sat(y, 2), .6, .002, .008, .5), 1.8, .24, .35, 1.3)
 
-@snd('Valo', 'Word Light Stutter Halo')
 def _():
     w = spoken('valo'); y = vocode(w, chord((65, 68, 72, 77), len(w) / SR + .01), 26); s = H / 4; k = cut(y, s * .9, .001, .01); return verb(echo(mix((k, 0, .6), (k, s, .75), (k, 2 * s, .9), (y, 3 * s)), H * .75, .5, 6, .35, 500, 5000), 3., .4, .2, 1.6)
 
-@snd('Yo_', 'Word Night Reversed Bloom')
 def _():
     w = spoken('yo'); y = verb(semis(w, -3), 2., .6, .4, 1.4); return mix((E(rev(y), np.linspace(0, 1, len(y)) ** 1.2), 0, .8), (verb(sat(semis(w, -3), 2), 2.6, .35, .5), len(y) / SR - .02))
 
@@ -511,10 +503,8 @@ def radio(x, bad=.5):
     d = len(x) / SR + .5; x = pad(x, .5)[:N(d)]; y = bp(x, 420, 2700, 3); g = 1 - bad * np.clip(wander(d, 9) * 3 - .6, 0, 1); y = sat(norm(y) * g, 5) + .3 * crush(norm(y), 5, 6500) * g; h = bp(noise(d), 500, 3200) * (.05 + .16 * (1 - g)); q = sine(np.full(N(.07), 1050.)) * ar(N(.07), .002, .004)
     return mix((bp(noise(.05), 500, 5000) * dec(.05, .04), 0, .3), (bp(y + h, 350, 3300), .04, .8), (q, d - .1, .3), (bp(noise(.09), 500, 5000) * dec(.09, .08), d - .02, .4))
 
-@snd('Pohjoinen', 'Radio Chatter Northern Station')
 def _(): return verb(sat(radio(spoken('radio'), .7), 1.6), .5, .08, .5, .7)
 
-@snd('Yhteys_Katkesi', 'Radio Chatter Connection Lost')
 def _():
     x = radio(semis(spoken('loppu'), -2), 1.); y = st(x); s = N(1.35); f = y[s:s + N(.07)]; o = [(y[:s], 0)] + [(f * ar(len(f), .001, .003)[:, None], 1.35 + i * .07, .9 ** i) for i in range(9)]; return verb(mix(*o, (raw('Hairio'), 1.98, .4)), .9, .14, .5, 1.)
 

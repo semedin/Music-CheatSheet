@@ -8,7 +8,7 @@ CATALOG = {
  '06 Ear Candy': 'Railo Jaapuikko Riite Pakkanen Halla Kohva Peilijaa Risu Tikka Kelo Tuohi Kovakuoriainen Kanto Hirvi Kiuas Pisara Hiillos Lauteet Suokaasu Rahka Sammakko Hyttynen Sudenkorento Lumme Heinasirkka Juolukka Magneetti Avaruus Kuura Kantele Vainamoinen Louhi Jouhikko Porokello Kellokukka Lasi Aino Sahalaitos Rele Muuntaja Raitiovaunu Hairio Pirstale Bittisade Ruoste Usva Kuikka Terva Marja Tahti Tulikarpanen Sahkokala Ahtojaa',
  '07 Loops': 'Pakkasyo Metsatyo Suotanssi Tikitys Henkikulkue Konehalli Rakka Generaattori Viive Katko Modulaari Morse Kaivos Revontulipulssi Juhannus Polyrytmi Lasihelmi Varjo',
  '08 Atmospheres': 'Lumisade Nuotio Tehdassali Pimea Vinyyli C_Kasetti Vakijoukko Sade Meri Suon_Yo Taivaankansi Luolasto Ratapiha Voimala',
- '09 Voices': 'Noita Loitsu Joiku Peikko Susi Menninkainen Keiju Hengahdys Sisaanhengitys Sisu Syvemmalle Hiljaa Tanssi Valo Yo_ Pohjoinen Yhteys_Katkesi',
+ '09 Voices': 'Noita Loitsu Joiku Peikko Susi Menninkainen Keiju Hengahdys Sisaanhengitys Sisu Syvemmalle Hiljaa Tanssi Valo Yo_ Pohjoinen Yhteys_Katkesi Lahemmas Kansa Huuto',
  '10 Dub and Stabs': 'Tuonela Talvi Syksy Satama Yovuoro Savu Takaisku Kumina Halytys Lokki Kaiku Kierto Jousikaiku Rautalanka Rihma Sumutorvi'.replace('Takaisku ', ''),
 }
 CATALOG = {k: v.replace('ä', 'a').split() for k, v in CATALOG.items()}

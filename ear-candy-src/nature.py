@@ -150,10 +150,9 @@ def drum(f, d=.5, t60=.35, drop=.5, skin=.4):
 
 
 def voice(f, vowels, d, scale=1.15, breath=.06):
-    if np.isscalar(f): f = np.full(N(d), float(f))
-    f = f * 2 ** ((.12 * np.sin(2 * np.pi * 5.4 * T(d)) + .1 * wander(d, 8)) / 12)
-    s = glottal(f) + breath * noise(d) * (.6 + .4 * np.sin(2 * np.pi * phase(f)))
-    return norm(formant(s, vowels, d, scale))
+    """Held voice built on vowels measured from recorded speakers; see human.py."""
+    from human import sing
+    return sing(f, list(vowels), d, scale, breath)
 
 
 def metal(f, d, t60, n=26, spread_=9., seed=1, hard=.5):
@@ -186,15 +185,6 @@ def vocode(mod, car, bands=22, lo=140, hi=9000, rel=.018):
         v = env(np.abs(bp(mod[:n], a, b)), .002, rel); c = bp(car[:n], a, b)
         y += c / (np.sqrt((c ** 2).mean()) + 1e-6) * v[:, None]
     return norm(y)
-
-
-def spoken(name):
-    """A Finnish word or phrase from voice/ (made with espeak-ng), trimmed, at the working rate."""
-    import os, wave
-    from scipy.signal import resample_poly
-    w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice', name + '.wav'))
-    x = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768.; assert w.getframerate() == 22050
-    i = np.where(np.abs(x) > .01)[0]; y = resample_poly(x[max(0, i[0] - 60):i[-1] + 200], 4, 1); return norm(y * ar(len(y), .002, .025))
 
 
 def cymbal(d, t60=2.5, seed=3, bright=1.):

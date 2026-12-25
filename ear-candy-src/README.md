@@ -1,13 +1,14 @@
 # Kaamos: ear candy for house and techno
 
-Source for a 201-sound sample pack. Everything is synthesised by the Python in this folder: struck and bowed
-models, ice dispersion, granular and spectral processing, a spring tank, synthetic rooms. There are no third-party
-samples. The spoken words in `voice/` were made with espeak-ng (Finnish voices) and are vocoded or filtered in the pack.
+Source for a 204-sound sample pack. Everything is synthesised by the Python in this folder: struck and bowed
+models, ice dispersion, granular and spectral processing, a spring tank, synthetic rooms. The voices
+are the exception: `voice/` holds lines rendered from the Finnish Suopuhe diphone voices (recorded speakers, GNU LGPL,
+packaged by Debian/Ubuntu as `festvox-suopuhe-lj` and `-mv`), which `human.py` re-performs. `voice/say.sh` makes them.
 
 The WAVs are not committed, since they come to about 300 MB. To render them (about a minute and a half on four cores):
 
 ```bash
-pip install numpy scipy numba matplotlib
+pip install numpy scipy numba pyworld matplotlib
 python3 build.py OUT          # everything; add names to render only those, e.g. build.py OUT Railo Kuikka
 python3 check.py OUT          # length, seams, stray clicks, near-duplicates
 python3 demo.py OUT demo.wav  # the pack over a plain groove
@@ -18,6 +19,7 @@ python3 demo.py OUT demo.wav  # the pack over a plain groove
 | `dsp.py` | oscillators, filters, reverb, echo, mastering, export |
 | `nature.py` | physical and spectral building blocks |
 | `recipes.py`, `recipes2.py` | the sounds |
+| `human.py`, `voices.py` | the voice engine, and the sounds made with it |
 | `catalog.py` | which sounds ship, and in which folder |
 | `sheet.py` | spectrogram contact sheets |
 

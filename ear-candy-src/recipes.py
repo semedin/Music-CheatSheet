@@ -425,7 +425,6 @@ def _():
     e = line(d, (0, 0), (.06, .5), (.2, .8), (.4, 1), (.7, .7), (1, 0))
     return verb(sat(y * e, 1.3), 4., .55, .55, 2.2, .03)
 
-@snd('Loitsu', 'Spell Whisper')
 def _():
     d = .75; x = noise(d) * np.exp(.3 * wander(d, 40)); y = formant(x, 'iaoei', d, 1.1, 7); s = bp(noise(d), 5200, 11000)
     e = np.zeros(N(d)); se = np.zeros(N(d))
@@ -434,18 +433,15 @@ def _():
     y = norm(y * e) + .5 * norm(s * se)
     return verb(mix((pan(y, -.7), 0), (pan(semis(y, -3), .7), .018, .7), (y, .009, .4)), 1.6, .3, .35, 1.3)
 
-@snd('Noita', 'Witch Vox Chop')
 def _():
     d = .34; v = voice(eline(d, (0, hz(63)), (.2, hz(65)), (.8, hz(65)), (1, hz(60))), 'iae', d, 1.2); e = line(d, (0, 0), (.04, 1), (.6, .8), (1, 0)); v = v * e
     y = mix((v, 0), (pan(semis(v, 12)[:N(.17)], .6), .02, .3), (pan(semis(v, -12), -.4), 0, .35))
     return verb(echo(sat(y, 1.8), 60 / 126 / 2 * 1.5, .5, 5, .35, 400, 4000), 1.8, .28, .4, 1.2)
 
-@snd('Joiku', 'Throat Chant F')
 def _():
     d = 1.3; v = voice(hz(41), 'uoaeiu', d, .92, .1) + .6 * voice(hz(53), 'uoaeiu', d, .95); s = voice(hz(29) * 1.0, 'oao', d, .9); ov = svf(saw(np.full(N(d), hz(41))), eline(d, (0, 700), (.5, 1750), (1, 870)), 45, 'bp')
     return verb(wide(sat(E(norm(v + .5 * s + .3 * norm(ov)), line(d, (0, 0), (.06, 1), (.8, .8), (1, 0))), 2), 12, .6), 1.6, .22, .6, 1.4)
 
-@snd('Peikko', 'Troll Mutter')
 def _():
     d = .95; f = 74 * 2 ** (wander(d, 6) * 4 / 12); v = voice(f, 'oraoeruo', d, .72, .2); g = np.clip(.55 + wander(d, 9), 0, 1) ** 1.3
     y = sat(norm(v * g) * (1 + .5 * np.sin(2 * np.pi * phase(f / 2))), 3); return verb(wide(E(y, ar(N(d), .02, .15)), 9, .6), .9, .16, .6, 1.1)
@@ -457,7 +453,6 @@ def _():
         f = eline(d, (0, hz(m - 7)), (.18, hz(m)), (.65, hz(m) * .985), (1, hz(m - 6))); y = voice(f, 'uou', d, 1., .1) + .5 * sine(f); o.append((pan(lp(norm(y), 2600) * line(d, (0, 0), (.15, .8), (.6, 1), (1, 0)), p), s, g))
     return verb(mix(*o), 4., .6, .7, 2.2, .04)
 
-@snd('Menninkainen', 'Goblin Giggle Glitch')
 def _():
     o = []; s = 0
     for i in range(8):
@@ -470,7 +465,6 @@ def _():
     d = 2 * 60 / 135; u = np.linspace(0, 1, N(d)); x = noise(d); y = formant(x, 'uoae', d, .8, 5) + .3 * voice(eline(d, (0, 60), (1, 140)), 'uoa', d, .7, .5)
     return E(wide(mix((sat(norm(y), 2), 0), (norm(rev(cut(raw('Hengahdys'), d))), 0, .3)), 12, .8), u ** 1.9)
 
-@snd('Keiju', 'Fairy Formant Sprinkle')
 def _():
     o = []
     for i in range(12):
@@ -720,3 +714,4 @@ def _():
 
 
 import recipes2  # noqa: E402,F401  (registers the rest)
+import voices  # noqa: E402,F401
