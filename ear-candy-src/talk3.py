@@ -320,30 +320,37 @@ SET = 2
 def go(x):
     """Start 25 ms before the word speaks up, so that it answers the key at once."""
     a = np.abs(x) if x.ndim == 1 else np.abs(x).max(1); x = x[max(0, int(np.argmax(a > .3 * a.max())) - N(.025)):]; e = ar(len(x), .008, .01); return x * (e if x.ndim == 1 else e[:, None])
+def word(add, fi, en, k):
+    """One word sung on F three ways: short, held, and as a chord."""
+    def chop(): x = tune(k, 53); s = max(0, N(hitp(x) - .09)); return verb(sat(fit(x[s:], .42, .05), 1.8), .5, .08, .4)
+    def held(): x = go(tune(k, 53, 2.6)); return verb(chorus(sat(mix((x, 0, 1.), (pan(go(tune(k, 53, 2.6, 1.05)), .6), .014, .35), (pan(go(tune(k, 41, 2.6, .95)), -.4), .008, .22)), 1.6), .4, .002, .009, .35), 1.8, .2, .35, 1.5)
+    def stab(): return verb(echo(sat(fit(go(talkbox(k, (53,), (41, 53, 60, 63, 68), .82, 1.1)), .75, .12), 1.9), H * .75, .4, 4, .16, 450, 4500), 1.3, .16, .35)
+    fi = 'Soiva ' + fi; add(fi, en + ' Chop F', root=53)(chop); add(fi + ' Pitka', en + ' Held F', root=53)(held); add(fi + ' Sointu', en + ' Chord Stab Fm', root=53)(stab)
 for fi, en, k in (('Rakkaus', 'Love', 'R.lovew'), ('Raha', 'Money', 'A.moneyw'), ('Happo', 'Acid', 'L.acidw'), ('Syke', 'Beat', 'P.beatbig'), ('Mieli', 'Mind', 'G.mind'), ('Joo', 'Yeah', 'T.yeah'), ('Kuultu', 'Heard', 'G.heardw'), ('Tunnettu', 'Felt', 'G.feltw'), ('Ulos', 'Out', 'G.out'), ('Varit', 'Colors', 'G.colors'), ('Aistit', 'Senses', 'G.senses'), ('Psyke', 'Psychedelic', 'G.psych'),
-                  ('Ikuinen', 'Eternity', 'L.eternw'), ('Ihme', 'Wonderful', 'L.wonder'), ('Paha', 'Evil', 'P.evil'), ('Viidakko', 'Jungle', 'V.jungle'), ('Hei', 'Hey', 'T.hey'), ('Viisas', 'Wise', 'R.wise'), ('Yhdessa', 'Together', 'R.livetog'), ('Musiikki', 'Music', 'G.musicw')):
-    def chop(k=k): x = tune(k, 53); s = max(0, N(hitp(x) - .09)); return verb(sat(fit(x[s:], .42, .05), 1.8), .5, .08, .4)
-    def held(k=k): x = go(tune(k, 53, 2.6)); return verb(chorus(sat(mix((x, 0, 1.), (pan(go(tune(k, 53, 2.6, 1.05)), .6), .014, .35), (pan(go(tune(k, 41, 2.6, .95)), -.4), .008, .22)), 1.6), .4, .002, .009, .35), 1.8, .2, .35, 1.5)
-    def stab(k=k): return verb(echo(sat(fit(go(talkbox(k, (53,), (41, 53, 60, 63, 68), .82, 1.1)), .75, .12), 1.9), H * .75, .4, 4, .16, 450, 4500), 1.3, .16, .35)
-    fi = 'Soiva ' + fi; snd(fi, en + ' Chop F', root=53)(chop); snd(fi + ' Pitka', en + ' Held F', root=53)(held); snd(fi + ' Sointu', en + ' Chord Stab Fm', root=53)(stab)
+                  ('Ikuinen', 'Eternity', 'L.eternw'), ('Ihme', 'Wonderful', 'L.wonder'), ('Paha', 'Evil', 'P.evil'), ('Viidakko', 'Jungle', 'V.jungle'), ('Hei', 'Hey', 'T.hey'), ('Viisas', 'Wise', 'R.wise'), ('Yhdessa', 'Together', 'R.livetog'), ('Musiikki', 'Music', 'G.musicw')): word(snd, fi, en, k)
 
 
 SRC = {**talk2.SRC, 'G': (8, 6400)}
 def prep(a):
     k, p, top = a; dsp.reseed(7); return k, chops.clean(p) if k == 'J' else deep(talk.load(p), top) if k == 'G' else talk.clean(talk.load(p), top)
 def job(a):
-    i, key, o = a; r = REG[i]; n = sum(1 for z in REG[:i + 1] if z['set'] == r['set']); dsp.KEY = 0 if key is None else key - 5; dsp.reseed(zlib.crc32(r['name'].encode()))
+    i, key, o = a; reg, sets = CTX['reg'], CTX['sets']; r = reg[i]; n = sum(1 for z in reg[:i + 1] if z['set'] == r['set']) + r.get('after', 0); dsp.KEY = 0 if key is None else key - 5; dsp.reseed(zlib.crc32(r['name'].encode()))
     try: y = finish(r['fn'](), r['kind'], r.get('beats'), r.get('bpm'))
     except Exception: import traceback; return 'FAIL ' + r['name'] + traceback.format_exc()[-700:]
-    b = f" {r['bpm']}bpm" if 'bpm' in r else ''; k = KEYS[5 if key is None else key]; de = r['desc'].replace(' Fm', f' {k}m'); f = f"{o}/{SETS[r['set']]}/{n:02d} {r['name']} - {de}{b}.wav" if key is None else f"{o}/{key + 1:02d} {k} minor/{r['name']} - {de}{b}.wav"
+    b = f" {r['bpm']}bpm" if 'bpm' in r else ''; k = KEYS[5 if key is None else key]; de = r['desc'].replace(' Fm', f' {k}m'); f = f"{o}/{sets[r['set']]}/{n:02d} {r['name']} - {de}{b}.wav" if key is None else f"{o}/{key + 1:02d} {k} minor/{r['name']} - {de}{b}.wav"
     os.makedirs(os.path.dirname(f), exist_ok=True); write24(f, y); tag(f, r['root'] if 'root' in r else 53 + dsp.KEY if r.get('keyed') else None, SimpleNamespace(r=r, beats=r.get('beats'))); m = y.mean(1); z = 'bpm' in r and len(y) != round(r['beats'] * 60 / r['bpm'] * OUT)
     return f"{r['set']}.{n:02d} {k:2s} {r['name'][:22]:22s} {len(y) / OUT:5.2f}s peak {20 * np.log10(np.abs(y).max()):5.1f} crest {20 * np.log10(np.abs(y).max() / np.sqrt((y ** 2).mean())):5.1f} mono {20 * np.log10(np.sqrt((m ** 2).mean() / (y ** 2).mean())):5.1f}" + (' LENGTH' if z else '') + ('' if np.isfinite(y).all() else ' NAN')
 
 
-if __name__ == '__main__':
-    A = [a for a in sys.argv[1:] if a != '--keys']; ks = '--keys' in sys.argv
-    with Pool(4) as p: c = dict(p.imap_unordered(prep, [(k, A[i], t) for k, (i, t) in {**SRC, 'J': (3, 0)}.items()]))
+CTX = {}
+def run(argv, reg, sets, src):
+    """argv: one recording per entry of src plus JFK in place 3, the output folder, then names to limit it to."""
+    CTX.update(reg=reg, sets=sets); A = [a for a in argv if a != '--keys']; ks = '--keys' in argv; m = len(src) + 1
+    with Pool(4) as p: c = dict(p.imap_unordered(prep, [(k, A[i], t) for k, (i, t) in {**src, 'J': (3, 0)}.items()]))
     chops._c['x'] = c.pop('J'); talk._c.update(c)
-    J = [(i, k, A[9]) for i in range(len(REG)) if not ks or REG[i].get('keyed') for k in (range(12) if ks else (None,)) if len(A) < 11 or REG[i]['name'] in A[10:]]
+    J = [(i, k, A[m]) for i in range(len(reg)) if not ks or reg[i].get('keyed') for k in (range(12) if ks else (None,)) if len(A) < m + 2 or reg[i]['name'] in A[m + 1:]]
     with Pool(4) as p:
         for l in p.imap_unordered(job, J): print(l, flush=True)
+
+
+if __name__ == '__main__': run(sys.argv[1:], REG, SETS, SRC)
