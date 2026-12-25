@@ -14,4 +14,4 @@ def page(a):
         q.set_title(os.path.basename(fs[i])[:34], fontsize=9); q.plot(np.arange(0, len(x), 40) / 44100, 700 * 8 ** np.pad(np.abs(x), (0, -len(x) % 40)).reshape(-1, 40).max(1), 'c', lw=.6)
     plt.tight_layout(); plt.savefig(f'{out}/sheet{k}.png', dpi=62); plt.close()
 if __name__ == '__main__':
-    f = sorted(glob.glob(sys.argv[1] + '/*/*.wav')); Pool(4).map(page, [(k, f[k * 30:k * 30 + 30], sys.argv[2]) for k in range((len(f) + 29) // 30)])
+    f = sorted(glob.glob(sys.argv[1] + '/**/*.wav', recursive=True)); Pool(4).map(page, [(k, f[k * 30:k * 30 + 30], sys.argv[2]) for k in range((len(f) + 29) // 30)])

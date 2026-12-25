@@ -4,7 +4,7 @@ from scipy.signal import butter, sosfilt
 from sheet import rd
 from build import write24
 SR = 44100; rng = np.random.default_rng(4)
-F = {p.split('/')[-1].split(' - ')[0][3:]: p for p in glob.glob(sys.argv[1] + '/*/*.wav')}
+F = {p.split('/')[-1].split(' - ')[0][3:]: p for p in glob.glob(sys.argv[1] + '/**/*.wav', recursive=True)}
 def flt(x, k, f): return sosfilt(butter(2, np.array(f) / (SR / 2), k, output='sos'), x, axis=0)
 def section(bpm, bars, bass, ev, breaks):
     st = 60 / bpm / 4; n = int(bars * 16 * st * SR); y = np.zeros((n + SR * 4, 2)); duck = np.ones(len(y))

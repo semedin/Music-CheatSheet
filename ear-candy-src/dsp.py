@@ -14,6 +14,15 @@ def reseed(s):
     return rng
 
 
+LEN = None                                  # beats asked for, when a recipe is performed at another length
+
+
+def bt(beats): return LEN or beats
+def many(n, beats, least=6):
+    """Event count scaled with length, a little denser when short so that quick versions stay busy."""
+    return n if not LEN else max(least, int(n * (LEN / beats) ** .8))
+
+
 def N(d): return int(round(d * SR))
 def T(d): return np.arange(N(d)) / SR
 def db(x): return 10 ** (x / 20)

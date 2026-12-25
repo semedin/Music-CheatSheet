@@ -41,29 +41,29 @@ def accel(d, n, p):
 # ===================================================================== RISERS
 @snd('Kevattulva', 'Spring Flood Noise Rise 8bar', 'to', beats=32, bpm=126)
 def _():
-    d = 32 * H; u = u_(d); w = ns(d) * np.exp(.3 * wander(d, 14))[:, None]; f = eline(d, (0, 160), (.5, 900), (.85, 4200), (1, 11000))
-    b = svf(w, f, 1.3) + .7 * svf(w, f * .8 * np.exp(.3 * wander(d, .8)), 7, 'bp'); dr = [(pan(bubble(np.exp(dsp.rng.uniform(5.8, 7.4)), dsp.rng.uniform(.03, .08), 2), dsp.rng.uniform(-1, 1)), t, .05 + .1 * t / d) for t in d * dsp.rng.random(170) ** .5 * .98]
-    return hp(E(mix((norm(b), 0, .8), *dr), (.05 + .95 * u ** 1.7) * gate(d, 126, [(0, .25), (.5, 1), (.875, 2)], .45)), 60)
+    d = bt(32) * H; u = u_(d); w = ns(d) * np.exp(.3 * wander(d, 14))[:, None]; f = eline(d, (0, 160), (.5, 900), (.85, 4200), (1, 11000))
+    b = svf(w, f, 1.3) + .7 * svf(w, f * .8 * np.exp(.3 * wander(d, .8)), 7, 'bp'); dr = [(pan(bubble(np.exp(dsp.rng.uniform(5.8, 7.4)), dsp.rng.uniform(.03, .08), 2), dsp.rng.uniform(-1, 1)), t, .05 + .1 * t / d) for t in d * dsp.rng.random(many(170, 32)) ** .5 * .98]
+    return hp(E(mix((norm(b), 0, .8), *dr), (.05 + .95 * u ** 1.7) * gate(d, 126, [(0, .25), (.5, 1), (.875, 2)] if bt(32) > 8 else [(0, 2), (.5, 4)], .45)), 60)
 
 @snd('Revontulimyrsky', 'Aurora Chord Bloom Riser Fm 8bar', 'to', beats=32, bpm=126)
 def _():
-    d = 32 * H; u = u_(d); s = mix(*[(kantele(hz(m), 1.2, .8), 0, .5) for m in (53, 60, 65, 68, 72, 75)])[N(.03):N(.9)]
+    d = bt(32) * H; u = u_(d); s = mix(*[(kantele(hz(m), 1.2, .8), 0, .5) for m in (53, 60, 65, 68, 72, 75)])[N(.03):N(.9)]
     y = mix((svf(freeze(s, d), eline(d, (0, 350), (1, 9000)), .9), 0, .7), (E(svf(freeze(semis(s, 12), d), eline(d, (0, 700), (1, 14000)), .9), u ** 1.5), 0, .6), (E(freeze(semis(s, 19), d), u ** 3), 0, .4))
-    g = grains(semis(s, 12), d, 1500, (.05, .16), (0, 7, 12), dens=lambda v: .03 + v ** 2)[:N(d)]; sw = chord((53, 60, 65, 68), d); sw = svf(sw, eline(d, (0, 150), (.6, 700), (1, 6500)), 1.6)
+    g = grains(semis(s, 12), d, many(1500, 32), (.05, .16), (0, 7, 12), dens=lambda v: .03 + v ** 2)[:N(d)]; sw = chord((53, 60, 65, 68), d); sw = svf(sw, eline(d, (0, 150), (.6, 700), (1, 6500)), 1.6)
     return hp(E(chorus(sat(mix((y, 0, .8), (norm(g), 0, .35), (E(sw, u ** 1.2), 0, .45)), 1.5), .3, .003, .01, .5), .03 + .97 * u ** 1.6), 90)
 
 @snd('Kiihdytys', 'Wood Percussion Accelerator 4bar', 'to', beats=16, bpm=126)
 def _():
-    d = 16 * H; o = []; t = 0.
-    for beat in range(16):
-        k = 2 if beat < 4 else 3 if beat < 8 else 4 if beat < 12 else 6 if beat < 14 else 8
+    d = bt(16) * H; o = []; n = int(bt(16))
+    for beat in range(n):
+        v = beat / n; k = 2 if v < .25 else 3 if v < .5 else 4 if v < .75 else 6 if v < .875 and n > 4 else 8
         for j in range(k):
-            v = (beat + j / k) / 16; o.append((pan(wood(300 * 2 ** (v * 1.7) * dsp.rng.choice([1, 1.5]), .16, .05, .6 + v), .85 * np.sin(len(o) * 1.9)), (beat + j / k) * H, (.25 + .75 * v) * (1 if j == 0 else .6)))
+            v = (beat + j / k) / n; o.append((pan(wood(300 * 2 ** (v * 1.7) * dsp.rng.choice([1, 1.5]), .16, .05, .6 + v), .85 * np.sin(len(o) * 1.9)), (beat + j / k) * H, (.25 + .75 * v if n > 4 else .08 + .92 * v ** 1.6) * (1 if j == 0 else .6)))
     n = E(svf(ns(d), eline(d, (0, 500), (1, 8000)), 2, 'bp'), u_(d) ** 2.5); return cut(sat(mix((verb(mix(*o), .9, .22, .5), 0), (norm(n), 0, .22)), 1.6), d)
 
 @snd('Yojuna', 'Night Train Accelerando 8bar', 'to', beats=32, bpm=135)
 def _():
-    d = 32 * Q; u = u_(d); o = []; r = eline(d, (0, 1.2), (1, 9)); p = np.cumsum(r) / SR; idx = np.where(np.diff(np.floor(p)) > 0)[0]
+    d = bt(32) * Q; u = u_(d); o = []; r = eline(d, (0, 1.2 * (32 / bt(32)) ** .5), (1, 9 * (32 / bt(32)) ** .2)); p = np.cumsum(r) / SR; idx = np.where(np.diff(np.floor(p)) > 0)[0]
     for j, i in enumerate(idx):
         v = i / N(d); g = .3 + .7 * v
         for off, f, a in ((0, 145, 1), (.11 / r[i] * 1.2, 190, .7)): o.append((pan(sat(mix((drum(f * (1 + .4 * v), .16, .08, .6, .5), 0), (metal(620 * (1 + .5 * v), .16, .09, 12, 7, 3, .8), 0, .4)), 2).mean(1), .25 * (-1) ** j), i / SR + off, g * a))
@@ -72,132 +72,134 @@ def _():
 
 @snd('Halytysnousu', 'Gated Supersaw Riser Fm 4bar', 'to', beats=16, bpm=135)
 def _():
-    d = 16 * Q; u = u_(d); f = 2 ** (12 * u ** 1.4 / 12); s = 0
+    d = bt(16) * Q; u = u_(d); f = 2 ** (12 * u ** 1.4 / 12); s = 0
     for m in (53, 60, 65, 68): s = s + supersaw(hz(m) * f, 7, .12 + .1)
     s = svf(norm(s), eline(d, (0, 260), (.7, 3000), (1, 12000)), 1.8 + u); n = svf(ns(d), eline(d, (0, 700), (1, 10000)), 1.5, 'bp')
     return hp(E(sat(mix((norm(s), 0, .8), (E(norm(n), u), 0, .3)), 2), (.06 + .94 * u ** 1.4) * gate(d, 135, [(0, 2), (.5, 4), (.875, 8)], .85)), 90)
 
 @snd('Ukkosrintama', 'Dark Storm Front Riser 8bar', 'to', beats=32, bpm=135)
 def _():
-    d = 32 * Q; u = u_(d); r = ns(d) * np.exp(1.0 * wander(d, 7))[:, None]; f = eline(d, (0, 90), (.7, 600), (1, 3800)); y = svf(r, f, 1.1)
-    g = freeze(raw('Ahtojaa')[N(.4):N(2.4)], d, .3); o = [(E(rev(cut(raw(n), 2.)), np.ones(N(2.)) if len(raw(n)) >= N(2.) else np.ones(len(raw(n)))), t * d, a) for n, t, a in (('Avanto', .25, .3), ('Ukkonen', .5, .35), ('Railo', .72, .4))]
+    d = bt(32) * Q; u = u_(d); L = min(2., d * .27); r = ns(d) * np.exp(1.0 * wander(d, 7))[:, None]; f = eline(d, (0, 90), (.7, 600), (1, 3800)); y = svf(r, f, 1.1)
+    g = freeze(raw('Ahtojaa')[N(.4):N(2.4)], d, .3); o = [(rev(cut(raw(n), L)), t * d, a) for n, t, a in (('Avanto', .25, .3), ('Ukkonen', .5, .35), ('Railo', .72, .4))]
     return cut(hp(E(sat(mix((norm(y), 0, .7), (E(svf(g, f * 3, 1.5), u), 0, .7), *o), 2.4), .02 + .98 * u ** 1.8), 45), d)
 
 @snd('Suihkukone', 'Resonant Jet Flange Riser 4bar', 'to', beats=16, bpm=126)
 def _():
-    d = 16 * H; u = u_(d); x = svf(ns(d), eline(d, (0, 800), (1, 13000)), .8); y = comb(x * .3, eline(d, (0, 75), (.6, 380), (1, 1900)) * np.exp(.08 * wander(d, 2)), .93)
+    d = bt(16) * H; u = u_(d); x = svf(ns(d), eline(d, (0, 800), (1, 13000)), .8); y = comb(x * .3, eline(d, (0, 75), (.6, 380), (1, 1900)) * np.exp(.08 * wander(d, 2)), .93)
     return hp(E(sat(norm(y), 2.2), .03 + .97 * u ** 1.7), 100)
 
 @snd('Hurmos', 'Ecstatic Choir Riser Fm 8bar', 'to', beats=32, bpm=126)
 def _():
-    d = 32 * H; u = u_(d); o = []
+    d = bt(32) * H; u = u_(d); o = []
     for j, (m, p) in enumerate(((53, 0), (60, -.5), (65, .5), (68, -.8), (72, .8))):
         o.append((pan(voice(hz(m) * 2 ** ((.05 * j - .1 + 2 * np.clip((u - .75) * 4, 0, 1) ** 2) / 12), 'uuoaai', d, 1.1 + .04 * j), p), 0, .5))
     y = norm(mix(*o)); return hp(E(svf(mix((y, 0, .7), (freeze(y[N(d * .4):N(d * .7)], d), 0, .5), (E(norm(svf(ns(d), eline(d, (0, 1200), (1, 9000)), 1.2, 'bp')), u ** 2), 0, .3)), eline(d, (0, 500), (.6, 2500), (1, 15000)), .8), .02 + .98 * u ** 1.6), 90)
 
 @snd('Jaalautta', 'Ice Laser Barrage Riser 4bar', 'to', beats=16, bpm=135)
 def _():
-    d = 16 * Q; o = []
-    for i, t in enumerate(accel(d, 34, .55)):
+    d = bt(16) * Q; o = []
+    for i, t in enumerate(accel(d, many(34, 16), .55)):
         v = t / d; x = np.zeros(N(.01)); x[3] = 1; y = norm(bp(disperse(x, 7 - 5.5 * v, .2, 12000), 300 + 700 * v, 9000)); o.append((pan(lp(y, 1500 + 5000 * v, 1), .9 * np.sin(i * 2.3)), t, .25 + .75 * v))
     n = E(svf(ns(d), eline(d, (0, 300), (1, 7500)), 5, 'bp'), u_(d) ** 2); return cut(sat(mix((verb(mix(*o), 1.4, .3, .4, 1.4), 0), (norm(n), 0, .3)), 1.7), d)
 
 @snd('Raivo', 'Distorted Resonance Scream 4bar', 'to', beats=16, bpm=135)
 def _():
-    d = 16 * Q; u = u_(d); p = phase(135 / 60 * 4, d); s = saw(hz(41) * 2 ** (np.interp(u, (0, .5, 1), (0, 3, 12)) / 12)); a = np.exp(-(p % 1) * (3.2 - 3 * u))
+    d = bt(16) * Q; u = u_(d); p = phase(135 / 60 * 4, d); s = saw(hz(41) * 2 ** (np.interp(u, (0, .5, 1), (0, 3, 12)) / 12)); a = np.exp(-(p % 1) * (3.2 - 3 * u))
     y = svf(s, eline(d, (0, 180), (.6, 1100), (1, 5200)) * (1 + 1.5 * a), 7 + 5 * u); y = sat(y * a, 5); y = hp(svf(y, 7500., .8), 120)
     return cut(E(verb(chorus(y, .4, .002, .006, .4), .9, .18, .4), np.concatenate([.12 + .88 * u ** 1.2, np.ones(N(.9 * 1.15) - 1)])), d)
 
 @snd('Pitka_Yo', 'Endless Polar Night Build 16bar', 'to', beats=64, bpm=126)
 def _():
-    d = 64 * H; u = u_(d); s = mix(*[(bowed(hz(m), 1.2, .5), 0, .5) for m in (41, 53, 60, 65)]); a = freeze(s, d, .35); b = freeze(cymbal(2.), d, .2); c = freeze(raw('Hohde')[N(.9):], d, .3)
+    d = bt(64) * H; u = u_(d); n = int(bt(64)); s = mix(*[(bowed(hz(m), 1.2, .5), 0, .5) for m in (41, 53, 60, 65)]); a = freeze(s, d, .35); b = freeze(cymbal(2.), d, .2); c = freeze(raw('Hohde')[N(.9):], d, .3)
     y = mix((svf(a, eline(d, (0, 180), (.6, 900), (1, 7000)), 1.4), 0, .8), (E(svf(b, eline(d, (0, 900), (1, 15000)), .9), u ** 2), 0, .45), (E(c, u ** 1.4), 0, .5))
-    t = [(pan(wood(420 * 2 ** (i / 64), .1, .03, 1.), .7 * (-1) ** i), i * H, .02 + .16 * (i / 64) ** 2) for i in range(64)]; e = verb(mix(*t), 1.5, .5, .4)[:N(d)]
+    t = [(pan(wood(420 * 2 ** (i / n), .1, .03, 1.), .7 * (-1) ** i), i * H, .02 + .16 * (i / n) ** 2) for i in range(n)]; e = verb(mix(*t), 1.5, .5, .4)[:N(d)]
     return hp(E(mix((sat(y, 1.6), 0), (e, 0)), (.05 + .95 * u ** 1.8) * (gate(d, 126, [(0, .25), (.5, .5), (.75, 1), (.9375, 4)], .5))), 60)
 
 @snd('Terasmyrsky', 'Steel Storm Build 16bar', 'to', beats=64, bpm=135)
 def _():
-    d = 64 * Q; u = u_(d); m = freeze(metal(180, 1.5, 1.2, 40, 20, 9, .8), d, .3); y = comb(m * .3, eline(d, (0, 55), (.7, 165), (1, 700)), .88); w = svf(ns(d), eline(d, (0, 200), (1, 9000)), 2, 'bp')
-    h = seq(135, [('Vasara', i * 4 if i < 32 else 128 + (i - 32) * 2 if i < 64 else 192 + (i - 64), .05 + .3 * i / 128, (i * 5) % 12 - 5, .7 * np.sin(i), .16) for i in range(128)])
+    d = bt(64) * Q; u = u_(d); m = freeze(metal(180, 1.5, 1.2, 40, 20, 9, .8), d, .3); y = comb(m * .3, eline(d, (0, 55), (.7, 165), (1, 700)), .88); w = svf(ns(d), eline(d, (0, 200), (1, 9000)), 2, 'bp')
+    n = int(bt(64)) * 4; st_ = [*range(0, n // 2, 4), *range(n // 2, n * 3 // 4, 2), *range(n * 3 // 4, n)]
+    h = seq(135, [('Vasara', t, .05 + .3 * t / n, (i * 5) % 12 - 5, .7 * np.sin(i), .16) for i, t in enumerate(st_)])
     return cut(hp(E(sat(mix((norm(y), 0, .8), (E(norm(w), u ** 1.6), 0, .45), (h, 0, 1.)), 2), .03 + .97 * u ** 1.5), 60), d)
 
 @snd('Kuplinta', 'Boiling Bubble Riser 4bar', 'to', beats=16, bpm=126)
 def _():
-    d = 16 * H; o = []
-    for t in accel(d, 260, .5):
+    d = bt(16) * H; o = []
+    for t in accel(d, many(260, 16), .5):
         v = t / d; f = 220 * 2 ** (v * 2.6 + dsp.rng.normal(0, .25)); o.append((pan(bubble(f, max(.018, 22 / f), dsp.rng.uniform(.6, 2)), dsp.rng.uniform(-1, 1) * (.3 + .7 * v)), t, (.1 + .9 * v ** 1.4) * dsp.rng.uniform(.3, 1)))
     s = E(steam(d, u_(d) ** 2.5, eline(d, (0, 1500), (1, 9000)), .8, 1), np.ones(N(d))); return cut(sat(mix((verb(norm(mix(*o)), .8, .16, .5), 0), (norm(s), 0, .35)), 2), d)
 
 @snd('Hurtta', 'Tremolo Bow Gliss Riser 8bar', 'to', beats=32, bpm=126)
 def _():
-    d = 32 * H; u = u_(d); tr = .45 + .55 * np.abs(np.sin(np.pi * phase(eline(d, (0, 6), (1, 15)) * np.exp(.08 * wander(d, 6))))); o = []
+    d = bt(32) * H; u = u_(d); tr = .45 + .55 * np.abs(np.sin(np.pi * phase(eline(d, (0, 6), (1, 15)) * np.exp(.08 * wander(d, 6))))); o = []
     for i, (a, b, p) in enumerate(((41, 53, 0), (48, 65, -.6), (53, 65.4, .6), (56, 77, -.9), (60, 76.6, .9))): o.append((pan(bowed(hz(a) * 2 ** ((b - a) * u ** 1.8 / 12), d, .6, .05) * np.roll(tr, i * 1700), p), 0, .5))
     return hp(E(sat(svf(verb(mix(*o), 1.4, .25, .4)[:N(d)], eline(d, (0, 700), (1, 14000)), .8), 1.8), .02 + .98 * u ** 1.5), 70)
 
 @snd('Hakkelus', 'Granular Click Swarm 4bar', 'to', beats=16, bpm=135)
 def _():
-    d = 16 * Q; s = mix((raw('Rele'), 0), (raw('Risu'), .3), (raw('Kovakuoriainen'), .6), (raw('Heinasirkka'), .8), (raw('Jaapuikko'), 1.5)); u = u_(d)
-    a = grains(s, d, 2600, (.005, .03), (-5, 0, 7, 12), dens=lambda v: .02 + v ** 2)[:N(d)]; b = comb(a * .4, eline(d, (0, 110), (1, 880)), .85); return cut(sat(E(mix((norm(a), 0, .7), (norm(b), 0, .6)), .15 + .85 * u ** 1.3), 2), d)
+    d = bt(16) * Q; s = mix((raw('Rele'), 0), (raw('Risu'), .3), (raw('Kovakuoriainen'), .6), (raw('Heinasirkka'), .8), (raw('Jaapuikko'), 1.5)); u = u_(d)
+    a = grains(s, d, many(2600, 16), (.005, .03), (-5, 0, 7, 12), dens=lambda v: .02 + v ** 2)[:N(d)]; b = comb(a * .4, eline(d, (0, 110), (1, 880)), .85); return cut(sat(E(mix((norm(a), 0, .7), (norm(b), 0, .6)), .15 + .85 * u ** 1.3), 2), d)
 
 # ===================================================================== DOWNLIFTERS
 @snd('Lumivyory', 'Avalanche Fall 4bar', 'from', beats=16, bpm=126)
 def _():
-    d = 16 * H; r = ns(d) * np.exp(.7 * wander(d, 10))[:, None]; e = eline(d, (0, 1), (.12, .75), (.5, .2), (1, .004)); y = svf(r, eline(d, (0, 7500), (.25, 1600), (1, 95)), .9)
-    c = cloud(d, 900, 400, 6000, .005, 30, env=e, heavy=1.1); t = [(raw('Kivi'), dsp.rng.random() ** 1.6 * d * .55, dsp.rng.uniform(.08, .22)) for _ in range(9)]
+    d = bt(16) * H; r = ns(d) * np.exp(.7 * wander(d, 10))[:, None]; e = eline(d, (0, 1), (.12, .75), (.5, .2), (1, .004)); y = svf(r, eline(d, (0, 7500), (.25, 1600), (1, 95)), .9)
+    c = cloud(d, 900, 400, 6000, .005, 30, env=e, heavy=1.1); t = [(raw('Kivi'), dsp.rng.random() ** 1.6 * d * .55, dsp.rng.uniform(.08, .22)) for _ in range(many(9, 16, 3))]
     return verb(E(sat(mix((norm(y), 0, .8), (norm(E(c, e)), 0, .5), *t), 2.2)[:N(d)], e), 1.5, .2, .6, 1.6)
 
 @snd('Syoksy', 'Supersaw Nosedive 2bar', 'from', beats=8, bpm=135)
 def _():
-    d = 8 * Q; u = u_(d); f = hz(65) * 2 ** (-(36 * u ** .7) / 12); y = supersaw(f, 7, .3) + .7 * supersaw(f * 1.4983, 5, .2); y = svf(norm(y), eline(d, (0, 9000), (.4, 1500), (1, 120)), 1.5); n = svf(ns(d), eline(d, (0, 12000), (1, 300)), 1.4, 'bp')
+    d = bt(8) * Q; u = u_(d); f = hz(65) * 2 ** (-(36 * u ** .7) / 12); y = supersaw(f, 7, .3) + .7 * supersaw(f * 1.4983, 5, .2); y = svf(norm(y), eline(d, (0, 9000), (.4, 1500), (1, 120)), 1.5); n = svf(ns(d), eline(d, (0, 12000), (1, 300)), 1.4, 'bp')
     return E(sat(verb(mix((y, 0, .8), (norm(n), 0, .4)), 1., .25, .5)[:N(d)], 2.2), eline(d, (0, 1), (.5, .4), (1, .01)))
 
 @snd('Vajoaminen', 'Sinking Drone Fall 4bar', 'from', beats=16, bpm=126)
 def _():
-    d = 16 * H; u = u_(d); s = freeze(mix((raw('Tuonela')[:N(.35)], 0), (raw('Sumutorvi')[N(.1):N(.9)], 0, .7)), d * 1.05, .25); y = warp(s, 2 ** (-(17 * u ** 1.3) / 12))
+    d = bt(16) * H; u = u_(d); s = freeze(mix((raw('Tuonela')[:N(.35)], 0), (raw('Sumutorvi')[N(.1):N(.9)], 0, .7)), d * 1.05, .25); y = warp(s, 2 ** (-(17 * u ** 1.3) / 12))
     return E(chorus(sat(svf(y[:N(d)], eline(d, (0, 7000), (.3, 1300), (1, 130)), 1.2), 2), .5, .003, .01, .5), eline(d, (0, 1), (.6, .35), (1, .01)))
 
 @snd('Hautaus', 'Slowed Choir Descent 4bar', 'from', beats=16, bpm=135)
 def _():
-    d = 16 * Q; u = u_(d); v = mix(*[(pan(voice(hz(m), 'aaoouu', d, 1.05), p), 0, .5) for m, p in ((65, 0), (68, -.7), (72, .7), (77, .2))]); y = warp(v, np.interp(u, (0, .15, 1), (1, .95, .33)))
+    d = bt(16) * Q; u = u_(d); v = mix(*[(pan(voice(hz(m), 'aaoouu', d, 1.05), p), 0, .5) for m, p in ((65, 0), (68, -.7), (72, .7), (77, .2))]); y = warp(v, np.interp(u, (0, .15, 1), (1, .95, .33)))
     return verb(E(lp(sat(norm(y), 1.7), 7000), eline(d, (0, 1), (.6, .5), (1, .01)))[:N(d)], 2.4, .4, .5, 1.6)
 
 @snd('Jarrutus', 'Train Brake Grind 2bar', 'from', beats=8, bpm=126)
 def _():
-    d = 8 * H; f = eline(d, (0, 1), (.7, .62), (1, .3)); o = []
+    d = bt(8) * H; f = eline(d, (0, 1), (.7, .62), (1, .3)); o = []
     for c, p, g in ((2380, -.5, 1), (3160, .6, .7), (1190, .1, .8), (4720, -.2, .35)): o.append((pan(svf(noise(d), c * f * np.exp(.02 * wander(d, 30)), 90, 'bp') * np.exp(.8 * wander(d, 14)), p), 0, g))
     k = np.zeros((N(d), 2)); p = phase(eline(d, (0, 15), (1, 2.5))); i = np.where(np.diff(np.floor(p)) > 0)[0]; c = [(raw('Kettinki')[N(.5):N(.6)], j / SR, .3) for j in i]
     return verb(E(sat(mix((norm(mix(*o)), 0, .7), (norm(svf(ns(d), 1500 * f, .8, 'bp')), 0, .35), *c), 2)[:N(d)], eline(d, (0, 1), (.7, .5), (1, .02))), 1.6, .25, .5, 1.5)
 
 @snd('Haihtuminen', 'Evaporating Steam Fall 2bar', 'from', beats=8, bpm=126)
 def _():
-    d = 8 * H; e = eline(d, (0, 1), (.08, .55), (1, .006)); y = steam(d, e, eline(d, (0, 10500), (.3, 5200), (1, 900)), .9, 1.2); z = E(freeze(raw('Halla'), d, .2), eline(d, (0, .8), (1, .01)))
+    d = bt(8) * H; e = eline(d, (0, 1), (.08, .55), (1, .006)); y = steam(d, e, eline(d, (0, 10500), (.3, 5200), (1, 900)), .9, 1.2); z = E(freeze(raw('Halla'), d, .2), eline(d, (0, .8), (1, .01)))
     return verb(mix((norm(y), 0), (z, 0, .35), (raw('Loyly')[:N(.6)], 0, .3)), 1.4, .25, .3)
 
 @snd('Helmisade', 'Falling Glass Beads 2bar', 'from', beats=8, bpm=135)
 def _():
-    d = 8 * Q; o = []; sc = (0, 3, 5, 7, 10)
-    for i in range(48):
-        v = i / 48; m = 101 - 36 * v; k = 53 + 12 * int((m - 53) // 12) + min(sc, key=lambda q: abs(q - (m - 53) % 12)); o.append((pan(bell(hz(k), .7, .5, 'glass', 2).mean(1), .9 * np.sin(i * 2.4)), v ** .85 * d * .9 + dsp.rng.uniform(0, .01), (1 - .6 * v) * dsp.rng.uniform(.4, 1)))
+    d = bt(8) * Q; o = []; sc = (0, 3, 5, 7, 10)
+    k_ = many(48, 8, 10)
+    for i in range(k_):
+        v = i / k_; m = 101 - 36 * v; k = 53 + 12 * int((m - 53) // 12) + min(sc, key=lambda q: abs(q - (m - 53) % 12)); o.append((pan(bell(hz(k), .7, .5, 'glass', 2).mean(1), .9 * np.sin(i * 2.4)), v ** .85 * d * .9 + dsp.rng.uniform(0, .01), (1 - .6 * v) * dsp.rng.uniform(.4, 1)))
     return verb(E(mix(*o), np.ones(len(mix(*o)))), 2., .35, .3, 1.4)
 
 @snd('Kaukana', 'Dissolving Breakdown Tail Fm 8bar', 'from', beats=32, bpm=126)
 def _():
-    d = 32 * H; h = mix((raw('Vainamoinen'), 0), (cymbal(3.), 0, .35), (raw('Ukkonen'), 0, .4)); y = freeze(raw('Vainamoinen')[N(.05):N(1.2)], d, .4); w = svf(ns(d), eline(d, (0, 9000), (.2, 2500), (1, 200)), 1, 'lp')
+    d = bt(32) * H; h = mix((raw('Vainamoinen'), 0), (cymbal(3.), 0, .35), (raw('Ukkonen'), 0, .4)); y = freeze(raw('Vainamoinen')[N(.05):N(1.2)], d, .4); w = svf(ns(d), eline(d, (0, 9000), (.2, 2500), (1, 200)), 1, 'lp')
     e = eline(d, (0, .9), (.1, .55), (.6, .12), (1, .004)); return mix((verb(h, 3.4, .5, .4, 2.), 0, .9), (E(svf(chorus(y, .2, .004, .012, .6), eline(d, (0, 7000), (1, 350)), .9), e), 0, .8), (E(norm(w), e ** 1.4), 0, .3))
 
 @snd('Laskeuma', 'Flanged Fallout 4bar', 'from', beats=16, bpm=135)
 def _():
-    d = 16 * Q; x = svf(ns(d), eline(d, (0, 14000), (1, 500)), .8); y = comb(x * .3, eline(d, (0, 2600), (.3, 700), (1, 48)), .93); return E(sat(norm(y), 2), eline(d, (0, 1), (.35, .5), (1, .006)))
+    d = bt(16) * Q; x = svf(ns(d), eline(d, (0, 14000), (1, 500)), .8); y = comb(x * .3, eline(d, (0, 2600), (.3, 700), (1, 48)), .93); return E(sat(norm(y), 2), eline(d, (0, 1), (.35, .5), (1, .006)))
 
 @snd('Syvyys', 'Sub Dive with Debris 2bar', 'from', beats=8, bpm=126)
 def _():
-    d = 8 * H; s = sine(eline(d, (0, 240), (.12, 88), (.5, 48), (1, 27))); s = sat(s * eline(d, (0, 1), (.6, .55), (1, .01)), 2.4); e = eline(d, (0, 1), (.3, .2), (1, .003))
+    d = bt(8) * H; s = sine(eline(d, (0, 240), (.12, 88), (.5, 48), (1, 27))); s = sat(s * eline(d, (0, 1), (.6, .55), (1, .01)), 2.4); e = eline(d, (0, 1), (.3, .2), (1, .003))
     return mix((s, 0, .8), (E(norm(cloud(d, 420, 500, 7000, .004, 24, env=e)), e), 0, .4), (verb(raw('Kivi'), 2.5, .5, .6, 1.8), 0, .5), (E(norm(svf(ns(d), eline(d, (0, 6000), (1, 200)), 1)), e), 0, .3))
 
 @snd('Metallisade', 'Shattered Metal Fall 4bar', 'from', beats=16, bpm=135)
 def _():
-    d = 16 * Q; s = mix((raw('Kettinki'), 0), (raw('Vasara'), .2), (raw('Sahalaitos'), .9)); o = []
-    for k in range(6): o.append((semis(grains(s, d / 6 * 1.3, 90, (.03, .16), (0, 5), dens=lambda v: 1.), 7 - 5 * k), k * d / 6 * .85, .85 ** k))
+    d = bt(16) * Q; s = mix((raw('Kettinki'), 0), (raw('Vasara'), .2), (raw('Sahalaitos'), .9)); o = []
+    for k in range(6): o.append((semis(grains(s, d / 6 * 1.3, many(90, 16, 30), (.03, .16), (0, 5), dens=lambda v: 1.), 7 - 5 * k), k * d / 6 * .85, .85 ** k))
     return verb(E(mix(*o, (raw('Jaanmurtaja'), 0, .5)), np.ones(len(mix(*o, (raw('Jaanmurtaja'), 0, .5))))), 2.2, .35, .5, 1.5)
 
 # ===================================================================== IMPACTS
@@ -244,29 +246,29 @@ def _():
 # ===================================================================== REVERSES
 @snd('Taputus', 'Reverse Clap Suck 1beat', 'to', beats=1, bpm=126)
 def _():
-    c = mix(*[(pan(bp(noise(.05), 750, 5200, 1) * dec(.05, .035 if i < 3 else .05), p), t, g) for i, (t, g, p) in enumerate(((0, .7, -.3), (.011, .8, .4), (.022, .7, -.5), (.031, 1, 0)))]); return rev(cut(verb(norm(c), .9, .6, .3, 1.1), H))
+    c = mix(*[(pan(bp(noise(.05), 750, 5200, 1) * dec(.05, .035 if i < 3 else .05), p), t, g) for i, (t, g, p) in enumerate(((0, .7, -.3), (.011, .8, .4), (.022, .7, -.5), (.031, 1, 0)))]); return rev(cut(verb(norm(c), .9, .6, .3, 1.1 * bt(1)), bt(1) * H))
 
 @snd('Symbaali', 'Reverse Cymbal 1bar', 'to', beats=4, bpm=126)
-def _(): d = 4 * H; return E(rev(cut(cymbal(d, 2.2, 11), d)), .15 + .85 * u_(d) ** 1.2)
+def _(): d = bt(4) * H; return E(rev(cut(cymbal(d, 2.2, 11), d)), .15 + .85 * u_(d) ** 1.2)
 
 @snd('Pitka_Symbaali', 'Dark Reverse Cymbal 2bar', 'to', beats=8, bpm=135)
 def _():
-    d = 8 * Q; c = mix((cymbal(d, 4, 21, .4), 0), (semis(cymbal(d, 3, 22, .4), -9)[:N(d)], 0, .8)); return E(svf(rev(cut(c, d)), eline(d, (0, 700), (1, 12000)), .8), u_(d) ** 1.4)
+    d = bt(8) * Q; c = mix((cymbal(d, 4, 21, .4), 0), (semis(cymbal(d, 3, 22, .4), -9)[:N(d)], 0, .8)); return E(svf(rev(cut(c, d)), eline(d, (0, 700), (1, 12000)), .8), u_(d) ** 1.4)
 
 @snd('Takaisin', 'Reverse Dub Stab 2beat Fm', 'to', beats=2, bpm=126)
 def _():
-    d = 2 * H; s = E(svf(chord((53, 60, 63, 67, 72), .4), eline(.4, (0, 4200), (1, 400)), 1.5), dec(.4, .35)); return rev(cut(verb(chorus(sat(s, 2), .6), 1.1, .6, .4, 1.3), d))
+    d = bt(2) * H; s = E(svf(chord((53, 60, 63, 67, 72), .4), eline(.4, (0, 4200), (1, 400)), 1.5), dec(.4, .35)); return rev(cut(verb(chorus(sat(s, 2), .6), 1.1, .6, .4, 1.3), d))
 
 @snd('Kellonsoitto', 'Reverse Bell Halo 1bar F', 'to', beats=4, bpm=126)
-def _(): return rev(cut(verb(mix((bell(hz(65), 2.4, 2., 'tube', 1.5), 0), (bell(hz(72), 2.4, 1.8, 'glass', 2), 0, .5), (bell(hz(80), 2, 1.4, 'glass', 2), 0, .3)), 2.2, .5, .3, 1.5), 4 * H))
+def _(): return rev(cut(verb(mix((bell(hz(65), 2.4, 2., 'tube', 1.5), 0), (bell(hz(72), 2.4, 1.8, 'glass', 2), 0, .5), (bell(hz(80), 2, 1.4, 'glass', 2), 0, .3)), 2.2, .5, .3, 1.5), bt(4) * H))
 
 @snd('Nielu', 'Vacuum Gulp 1beat', 'to', beats=1, bpm=135)
 def _():
-    d = Q; u = u_(d); x = ns(d); y = svf(x, eline(d, (0, 7000), (.8, 900), (1, 260)), 5, 'bp') + .6 * svf(x, eline(d, (0, 2600), (1, 180)), 8, 'bp'); return E(sat(norm(y), 2.5), u ** 2.2)
+    d = bt(1) * Q; u = u_(d); x = ns(d); y = svf(x, eline(d, (0, 7000), (.8, 900), (1, 260)), 5, 'bp') + .6 * svf(x, eline(d, (0, 2600), (1, 180)), 8, 'bp'); return E(sat(norm(y), 2.5), u ** 2.2)
 
 @snd('Teraspyorre', 'Reverse Steel Vortex 2bar', 'to', beats=8, bpm=135)
 def _():
-    d = 8 * Q; m = verb(mix((raw('Rautaovi'), 0), (raw('Kilpi'), 0, .7)), 2.5, .5, .4); m = np.concatenate([m, np.zeros((max(0, N(d) - len(m)), 2))]); y = rev(m[:N(d)]); a = np.sin(2 * np.pi * phase(eline(d, (0, .8), (1, 9)))) * .75; return y * np.stack([1 - np.maximum(a, 0), 1 + np.minimum(a, 0)], 1)
+    d = bt(8) * Q; m = verb(mix((raw('Rautaovi'), 0), (raw('Kilpi'), 0, .7)), 2.5, .5, .4); m = np.concatenate([m, np.zeros((max(0, N(d) - len(m)), 2))]); y = rev(m[:N(d)]); a = np.sin(2 * np.pi * phase(eline(d, (0, .8), (1, 9)))) * .75; return y * np.stack([1 - np.maximum(a, 0), 1 + np.minimum(a, 0)], 1)
 
 # ===================================================================== TRANSITIONS
 def whoosh(d, pk, lo, hi, q=1.6, p0=-1., p1=1., pw=2.):
@@ -278,6 +280,16 @@ def _(): return room(mix((whoosh(.26, .6, 500, 8500, 1.8, -.9, .9, 2.5), 0), (wh
 
 @snd('Suihkaus', 'Double Whoosh Left Right')
 def _(): return room(sat(mix((whoosh(.34, .55, 300, 5200, 2, -1, .3), 0), (whoosh(.38, .5, 450, 8200, 2.4, 1, -.4), .2, .9)), 1.5), .9, .18)
+
+@snd('Sivallus', 'Whip Whoosh')
+def _(): return room(sat(whoosh(.13, .62, 900, 11000, 2.2, -.4, .6, 2.2), 1.6), .3, .1)
+
+@snd('Tuulahdus', 'Soft Whoosh Medium')
+def _(): return room(mix((whoosh(.8, .58, 260, 4800, 1.2, .8, -.8, 2.), 0), (whoosh(.6, .5, 900, 9000, 3, -.8, .8), .15, .25)), 1., .18)
+
+@snd('Puuska', 'Heavy Whoosh Long')
+def _():
+    lo = whoosh(1.7, .62, 90, 900, 1.1, -.3, .3, 2.2); return room(sat(mix((lo, 0, .8), (whoosh(1.7, .62, 300, 6500, 1.8, -1, 1, 2.6), 0, .8), (whoosh(1.1, .6, 1200, 12000, 4, 1, -1), .35, .22)), 1.8), 1.8, .22)
 
 @snd('Levyjarru', 'Drum Loop Tape Stop 2beat', 'from', beats=2, bpm=126)
 def _():
@@ -422,17 +434,6 @@ def _():
     d = A; e = d + 2; h = hp(ns(e), 1800, 1) * (1 + .15 * wander(e, 3))[:, None]; s = freeze(raw('Vainamoinen')[N(.1):N(1.2)], e * 1.02, .3); w = warp(s, 1 + .006 * np.sin(2 * np.pi * .9 * T(e)) + .003 * wander(e, 6)); w = lp(hp(w, 250), 2200) * (.6 + .4 * wander(e, .5))[:, None]
     drop = 1 - .5 * np.clip(wander(e, 2.5) * 3 - 2, 0, 1); return bed(E(sat(mix((norm(h), 0, .14), (norm(w), 0, .55)), 1.8), drop), d)
 
-def _():
-    d = A; o = []; r = dsp.rng; vs = 'aeiouyo'
-    for k in range(64):                      # 64 talkers, each with pitch, tract size, rhythm and distance of their own
-        p = r.choice([1, 1.75]); b = r.uniform(95, 135) * p; t = r.random() * 3; tr = np.zeros(N(d + 4))
-        while t < d:
-            L = r.uniform(.9, 2.8); v = voice(b * 2 ** ((wander(L, 4) * 3 + np.linspace(2, -2, N(L))) / 12), ''.join(r.choice(list(vs), int(L * 5) + 2)), L, r.uniform(.9, 1.05) * (1.15 if p > 1 else 1), .15); a = lp(np.clip(.5 + wander(L, 5) * 1.3, 0, 1), 25, 1) * ar(N(L), .05, .2); s = N(t); tr[s:s + N(L)] += v * a; t += L + r.exponential(1.2)
-        o.append((pan(lp(tr[:N(d) + N(3.5)], r.uniform(900, 4200), 1), r.uniform(-1, 1)), 0, r.uniform(.2, 1) ** 1.5))
-    y = np.zeros_like(o[0][0]); 
-    for x, _, g in o: y += x * g
-    return verb(norm(y), 1.7, .5, .5, 1.8)
-
 @atmos('Sade', 'Rain on Tin Roof')
 def _():
     d = A; e = d + 1; base = bed(mix((norm(bp(ns(e), 900, 9000, 1) * np.exp(.12 * wander(e, 3))[:, None]), 0, .3), (norm(bp(ns(e), 200, 900)), 0, .1)), d); dr = norm(cloud(d, 330, 900, 6500, .006, 48, heavy=1.9)); tin = norm(cloud(d, 40, 500, 2400, .02, 40, heavy=1.6))
@@ -481,32 +482,10 @@ def _():
     return bed(sat(mix((norm(o), 0, .7), (E(norm(z), np.clip(.4 + wander(e, .8), 0, 1)), 0, .22), (norm(w), 0, .3)), 1.8), d)
 
 # ===================================================================== VOICES
-def _():
-    w = spoken('sisu'); d = len(w) / SR; f = np.full(len(w), hz(41)); c = supersaw(f, 7, .15) + .5 * supersaw(f * 2, 5, .1) + .25 * np.stack([dsp.rng.standard_normal(len(w))] * 2, 1); y = vocode(w, c); return verb(echo(sat(y, 2.4), H * .75, .45, 5, .3, 350, 3500), 1.5, .2, .5, 1.3)
-
-def _():
-    w = spoken('syvemmalle'); y = semis(w, -5); y = mix((y, 0), (semis(w, -12), 0, .5)); y = wide(sat(lp(norm(y), 4200, 1), 2.5), 14, .6); return verb(echo(y, H, .4, 4, .25, 200, 2200), 2.2, .26, .6, 1.6)
-
-def _():
-    w = spoken('hiljaa'); y = vocode(w, ns(len(w) / SR + .01), 28, 200, 13000, .01); return verb(tilt_(y), 2.4, .34, .3, 1.4)
-
-def _():
-    w = spoken('tanssi'); c = chord((53, 60, 63, 68, 72), len(w) / SR + .01, .14) + .12 * ns(len(w) / SR + .01); y = vocode(w, c, 26); return verb(chorus(sat(y, 2), .6, .002, .008, .5), 1.8, .24, .35, 1.3)
-
-def _():
-    w = spoken('valo'); y = vocode(w, chord((65, 68, 72, 77), len(w) / SR + .01), 26); s = H / 4; k = cut(y, s * .9, .001, .01); return verb(echo(mix((k, 0, .6), (k, s, .75), (k, 2 * s, .9), (y, 3 * s)), H * .75, .5, 6, .35, 500, 5000), 3., .4, .2, 1.6)
-
-def _():
-    w = spoken('yo'); y = verb(semis(w, -3), 2., .6, .4, 1.4); return mix((E(rev(y), np.linspace(0, 1, len(y)) ** 1.2), 0, .8), (verb(sat(semis(w, -3), 2), 2.6, .35, .5), len(y) / SR - .02))
 
 def radio(x, bad=.5):
     d = len(x) / SR + .5; x = pad(x, .5)[:N(d)]; y = bp(x, 420, 2700, 3); g = 1 - bad * np.clip(wander(d, 9) * 3 - .6, 0, 1); y = sat(norm(y) * g, 5) + .3 * crush(norm(y), 5, 6500) * g; h = bp(noise(d), 500, 3200) * (.05 + .16 * (1 - g)); q = sine(np.full(N(.07), 1050.)) * ar(N(.07), .002, .004)
     return mix((bp(noise(.05), 500, 5000) * dec(.05, .04), 0, .3), (bp(y + h, 350, 3300), .04, .8), (q, d - .1, .3), (bp(noise(.09), 500, 5000) * dec(.09, .08), d - .02, .4))
-
-def _(): return verb(sat(radio(spoken('radio'), .7), 1.6), .5, .08, .5, .7)
-
-def _():
-    x = radio(semis(spoken('loppu'), -2), 1.); y = st(x); s = N(1.35); f = y[s:s + N(.07)]; o = [(y[:s], 0)] + [(f * ar(len(f), .001, .003)[:, None], 1.35 + i * .07, .9 ** i) for i in range(9)]; return verb(mix(*o, (raw('Hairio'), 1.98, .4)), .9, .14, .5, 1.)
 
 @snd('Sisaanhengitys', 'Sharp Breath In')
 def _():

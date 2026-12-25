@@ -18,8 +18,8 @@ def snd(name, desc, kind='shot', **k):
 def raw(name):
     """Render another recipe, for resampling inside this one."""
     if name not in CACHE:
-        r = next(r for r in REG if r['name'] == name); keep = dsp.rng
-        reseed(r['seed']); CACHE[name] = norm(st(r['fn']())); dsp.rng = keep
+        r = next(r for r in REG if r['name'] == name); keep = dsp.rng, dsp.LEN; dsp.LEN = None
+        reseed(r['seed']); CACHE[name] = norm(st(r['fn']())); dsp.rng, dsp.LEN = keep
     return CACHE[name].copy()
 
 
@@ -309,19 +309,19 @@ def swell(x, d, p=2.2): return E(st(x)[:N(d)], np.linspace(0, 1, N(d)) ** p)
 
 @snd('Revontuli', 'Shimmer Swell Fm', 'to', beats=4, bpm=126)
 def _():
-    d = 4 * 60 / 126; o = [(kantele(hz(m), 2.5), i * .03, .5) for i, m in enumerate((65, 68, 72, 75, 79))]
+    d = bt(4) * 60 / 126; o = [(kantele(hz(m), 2.5), i * .03, .5) for i, m in enumerate((65, 68, 72, 75, 79))]
     c = mix(*o)[N(.15):N(.9)]; w = stretch(c, d); up = stretch(semis(c, 12), d); g = grains(semis(c, 12), d, 900, (.06, .2), (0, 7, 12), dens=lambda u: .15 + u)[:N(d)]
     return swell(verb(mix((w, 0, .7), (E(up, np.linspace(0, 1, N(d))), 0, .5), (norm(g), 0, .4)), 1.5, .3, .15)[:N(d)], d, 1.8)
 
 @snd('Kaamos', 'Reverse Kantele Pull', 'to', beats=4, bpm=126)
-def _(): return rev(verb(mix((kantele(hz(53), 2.5, .7), 0), (kantele(hz(65), 2.5, .8), 0, .6), (kantele(hz(72), 2.5), .06, .4)), 2.4, .7, .3, 1.5)[:N(4 * 60 / 126)])
+def _(): return rev(verb(mix((kantele(hz(53), 2.5, .7), 0), (kantele(hz(65), 2.5, .8), 0, .6), (kantele(hz(72), 2.5), .06, .4)), 2.4, .7, .3, 1.5)[:N(bt(4) * 60 / 126)])
 
 @snd('Sini', 'Reverse Ice Suck', 'to', beats=2, bpm=135)
-def _(): return rev(verb(mix((raw('Railo'), 0), (raw('Riite'), 0, .5)), 1.1, .6, .2, 1.2)[:N(2 * 60 / 135)])
+def _(): return rev(verb(mix((raw('Railo'), 0), (raw('Riite'), 0, .5)), 1.1, .6, .2, 1.2)[:N(bt(2) * 60 / 135)])
 
 @snd('Aurinkotuuli', 'Solar Wind Rise', 'to', beats=8, bpm=126)
 def _():
-    d = 8 * 60 / 126; u = np.linspace(0, 1, N(d)); a = np.stack([noise(d), noise(d)], 1)
+    d = bt(8) * 60 / 126; u = np.linspace(0, 1, N(d)); a = np.stack([noise(d), noise(d)], 1)
     y = svf(a, eline(d, (0, 250), (.7, 2600), (1, 9500)), .8 + u * 3, 'bp'); z = svf(a, eline(d, (0, 400), (1, 5200)) * np.exp(.3 * wander(d, 4)), 14, 'bp')
     tr = .5 + .5 * np.sin(2 * np.pi * phase(eline(d, (0, 2.1), (1, 16.8)))); w = stretch(raw('Halla'), d)
     return E(mix((norm(y), 0, .7), (E(norm(z), .4 + .6 * tr), 0, .5), (w, 0, .5)), u ** 2.1)
@@ -335,13 +335,13 @@ def _():
 
 @snd('Hohde', 'Halo Choir Swell Fm', 'to', beats=4, bpm=135)
 def _():
-    d = 4 * 60 / 135; o = [(pan(voice(hz(m) * (1 + .003 * j), 'uoa', d, 1.2), p), 0, .5) for j, (m, p) in enumerate(((65, -.7), (72, .7), (77, -.3), (80, .4), (53, 0)))]
+    d = bt(4) * 60 / 135; o = [(pan(voice(hz(m) * (1 + .003 * j), 'uoa', d, 1.2), p), 0, .5) for j, (m, p) in enumerate(((65, -.7), (72, .7), (77, -.3), (80, .4), (53, 0)))]
     v = mix(*o); return swell(verb(mix((v, 0, .6), (stretch(v, d), 0, .6), (hp(stretch(semis(v, 12), d), 2500), 0, .4)), 1.2, .4, .2)[:N(d)], d, 1.7)
 
 @snd('Railakka', 'Granular Reverse Tick Rush', 'to', beats=2, bpm=126)
 def _():
-    d = 2 * 60 / 126; s = mix((raw('Jaapuikko'), 0), (raw('Kovakuoriainen'), .2), (raw('Halla'), .3))
-    g = grains(s, d, 420, (.006, .035), (0, 5, 7, 12), dens=lambda u: u ** 1.7, rev=.7)[:N(d)]
+    d = bt(2) * 60 / 126; s = mix((raw('Jaapuikko'), 0), (raw('Kovakuoriainen'), .2), (raw('Halla'), .3))
+    g = grains(s, d, many(420, 2, 200), (.006, .035), (0, 5, 7, 12), dens=lambda u: u ** 1.7, rev=.7)[:N(d)]
     return swell(mix((norm(g), 0), (norm(rev(cut(verb(raw('Halla'), 1, .8), d))), 0, .4)), d, 1.4)
 
 @snd('Avaruus', 'Cosmic Bloom F')
@@ -425,27 +425,6 @@ def _():
     e = line(d, (0, 0), (.06, .5), (.2, .8), (.4, 1), (.7, .7), (1, 0))
     return verb(sat(y * e, 1.3), 4., .55, .55, 2.2, .03)
 
-def _():
-    d = .75; x = noise(d) * np.exp(.3 * wander(d, 40)); y = formant(x, 'iaoei', d, 1.1, 7); s = bp(noise(d), 5200, 11000)
-    e = np.zeros(N(d)); se = np.zeros(N(d))
-    for a, b in ((0, .13), (.19, .3), (.36, .42), (.48, .72)): e[N(a):N(b)] += np.hanning(N(b) - N(a))
-    for a, b in ((.12, .2), (.41, .49)): se[N(a):N(b)] += np.hanning(N(b) - N(a))
-    y = norm(y * e) + .5 * norm(s * se)
-    return verb(mix((pan(y, -.7), 0), (pan(semis(y, -3), .7), .018, .7), (y, .009, .4)), 1.6, .3, .35, 1.3)
-
-def _():
-    d = .34; v = voice(eline(d, (0, hz(63)), (.2, hz(65)), (.8, hz(65)), (1, hz(60))), 'iae', d, 1.2); e = line(d, (0, 0), (.04, 1), (.6, .8), (1, 0)); v = v * e
-    y = mix((v, 0), (pan(semis(v, 12)[:N(.17)], .6), .02, .3), (pan(semis(v, -12), -.4), 0, .35))
-    return verb(echo(sat(y, 1.8), 60 / 126 / 2 * 1.5, .5, 5, .35, 400, 4000), 1.8, .28, .4, 1.2)
-
-def _():
-    d = 1.3; v = voice(hz(41), 'uoaeiu', d, .92, .1) + .6 * voice(hz(53), 'uoaeiu', d, .95); s = voice(hz(29) * 1.0, 'oao', d, .9); ov = svf(saw(np.full(N(d), hz(41))), eline(d, (0, 700), (.5, 1750), (1, 870)), 45, 'bp')
-    return verb(wide(sat(E(norm(v + .5 * s + .3 * norm(ov)), line(d, (0, 0), (.06, 1), (.8, .8), (1, 0))), 2), 12, .6), 1.6, .22, .6, 1.4)
-
-def _():
-    d = .95; f = 74 * 2 ** (wander(d, 6) * 4 / 12); v = voice(f, 'oraoeruo', d, .72, .2); g = np.clip(.55 + wander(d, 9), 0, 1) ** 1.3
-    y = sat(norm(v * g) * (1 + .5 * np.sin(2 * np.pi * phase(f / 2))), 3); return verb(wide(E(y, ar(N(d), .02, .15)), 9, .6), .9, .16, .6, 1.1)
-
 @snd('Susi', 'Distant Wolf Layer')
 def _():
     d = 2.4; o = []
@@ -453,24 +432,10 @@ def _():
         f = eline(d, (0, hz(m - 7)), (.18, hz(m)), (.65, hz(m) * .985), (1, hz(m - 6))); y = voice(f, 'uou', d, 1., .1) + .5 * sine(f); o.append((pan(lp(norm(y), 2600) * line(d, (0, 0), (.15, .8), (.6, 1), (1, 0)), p), s, g))
     return verb(mix(*o), 4., .6, .7, 2.2, .04)
 
-def _():
-    o = []; s = 0
-    for i in range(8):
-        d = .07; f = eline(d, (0, 520 - 22 * i), (1, 390 - 20 * i)); v = voice(f, 'ea', d, 1.5) * np.hanning(N(d)) ** .6
-        o.append((pan(crush(v, 6, 13000) * .4 + v, .8 * (-1) ** i), s, .7 + .3 * np.sin(i))); s += .083 * (1 - .035 * i)
-    return verb(mix(*o), .9, .2, .3, 1)
-
 @snd('Hiisi', 'Demon Inhale', 'to', beats=2, bpm=135)
 def _():
-    d = 2 * 60 / 135; u = np.linspace(0, 1, N(d)); x = noise(d); y = formant(x, 'uoae', d, .8, 5) + .3 * voice(eline(d, (0, 60), (1, 140)), 'uoa', d, .7, .5)
+    d = bt(2) * 60 / 135; u = np.linspace(0, 1, N(d)); x = noise(d); y = formant(x, 'uoae', d, .8, 5) + .3 * voice(eline(d, (0, 60), (1, 140)), 'uoa', d, .7, .5)
     return E(wide(mix((sat(norm(y), 2), 0), (norm(rev(cut(raw('Hengahdys'), d))), 0, .3)), 12, .8), u ** 1.9)
-
-def _():
-    o = []
-    for i in range(12):
-        d = dsp.rng.uniform(.05, .11); m = dsp.rng.choice([77, 80, 84, 87, 89, 92]); v = voice(np.full(N(d), hz(m)), dsp.rng.choice(['ia', 'ui', 'ye', 'ae']), d, 1.6) * np.hanning(N(d)) ** .7
-        o.append((pan(v, dsp.rng.uniform(-1, 1)), i * 60 / 126 / 8 * dsp.rng.choice([1, 1, 1.5]), dsp.rng.uniform(.3, 1)))
-    return verb(mix(*o), 2.2, .42, .2, 1.3)
 
 # ===================================================================== TEHDAS / FACTORY
 
@@ -515,7 +480,7 @@ def _():
 
 @snd('Turbiini', 'Turbine Spin Down', 'from', beats=4, bpm=135)
 def _():
-    d = 4 * 60 / 135; f = eline(d, (0, 880), (.3, 520), (1, 38)); y = supersaw(f, 5, .25) + .5 * supersaw(f * 1.502, 3, .3); y = svf(y, f * 5 + 200, 2.5)
+    d = bt(4) * 60 / 135; f = eline(d, (0, 880), (.3, 520), (1, 38)); y = supersaw(f, 5, .25) + .5 * supersaw(f * 1.502, 3, .3); y = svf(y, f * 5 + 200, 2.5)
     b = np.stack([noise(d), noise(d)], 1) * (np.sin(2 * np.pi * phase(f / 14)) ** 4)[:, None]; e = line(d, (0, 1), (.7, .7), (1, 0))
     return verb(E(mix((sat(norm(y), 2), 0, .7), (norm(svf(b, f * 6 + 300, 1.2, 'bp')), 0, .6)), e), 1.2, .2, .6)
 
@@ -542,7 +507,7 @@ def _():
 
 @snd('Tuisku', 'Blizzard Riser', 'to', beats=16, bpm=126)
 def _():
-    d = 16 * 60 / 126; u = np.linspace(0, 1, N(d)); w = np.stack([noise(d), noise(d)], 1); c = eline(d, (0, 300), (1, 7000)); o = []
+    d = bt(16) * 60 / 126; u = np.linspace(0, 1, N(d)); w = np.stack([noise(d), noise(d)], 1); c = eline(d, (0, 300), (1, 7000)); o = []
     for k, q in ((1, 5), (1.62, 9), (2.7, 14)): o.append((norm(svf(w, c * k * np.exp(.35 * wander(d, 1.8)), q, 'bp')), 0, .55 / k ** .3))
     t = supersaw(hz(41) * 2 ** (2 * u ** 1.6), 7, .35); t = svf(norm(t), eline(d, (0, 200), (1, 6000)), 2)
     g = .55 + .45 * np.sin(2 * np.pi * phase(126 / 60 * np.interp(u, (0, .5, .5001, .75, .7501, 1), (1, 1, 2, 2, 4, 4))) - np.pi / 2)
@@ -550,14 +515,14 @@ def _():
 
 @snd('Nousu', 'Scream Spiral Riser', 'to', beats=8, bpm=135)
 def _():
-    d = 8 * 60 / 135; u = np.linspace(0, 1, N(d)); y = np.zeros((N(d), 2))
+    d = bt(8) * 60 / 135; u = np.linspace(0, 1, N(d)); y = np.zeros((N(d), 2))
     for k in range(7):                      # Shepard spiral: always rising, never arriving
         q = (u * 2.2 + k) % 7; f = 55 * 2 ** q; y += pan(bowed(f, d, .3, 0.) * np.exp(-((q - 3.4 - u) / 1.5) ** 2), .8 * np.sin(k * 2 + u * 9))
     return hp(E(sat(norm(verb(y, 1., .3, .3)[:N(d)]), 2), u ** 1.5 * .97 + .03), 80)
 
 @snd('Putous', 'Rapids Downlifter', 'from', beats=8, bpm=126)
 def _():
-    d = 8 * 60 / 126; w = np.stack([noise(d), noise(d)], 1) * np.exp(.35 * wander(d, 25))[:, None]; f = eline(d, (0, 11000), (.3, 3200), (1, 140))
+    d = bt(8) * 60 / 126; w = np.stack([noise(d), noise(d)], 1) * np.exp(.35 * wander(d, 25))[:, None]; f = eline(d, (0, 11000), (.3, 3200), (1, 140))
     s = sine(eline(d, (0, 420), (.4, 90), (1, 35))) * eline(d, (0, .7), (1, .02)); y = svf(w, f, 1.4) + .6 * svf(w, f * .6 * np.exp(.2 * wander(d, 5)), 9, 'bp')
     return E(mix((norm(y), 0, .8), (s, 0, .35)), eline(d, (0, 1), (.4, .45), (1, .01)))
 
@@ -586,7 +551,7 @@ def _():
 
 @snd('Tyven', 'Vacuum Drop Out', 'to', beats=4, bpm=135)
 def _():
-    d = 4 * 60 / 135; x = mix((stretch(raw('Tuonela')[N(.01):N(.3)], d), 0, .8), (stretch(raw('Sampo')[N(.01):N(.6)], d), 0, .5), (stretch(raw('Sumutorvi')[N(.05):N(.8)], d), 0, .4)); u = np.linspace(0, 1, N(d))
+    d = bt(4) * 60 / 135; x = mix((stretch(raw('Tuonela')[N(.01):N(.3)], d), 0, .8), (stretch(raw('Sampo')[N(.01):N(.6)], d), 0, .5), (stretch(raw('Sumutorvi')[N(.05):N(.8)], d), 0, .4)); u = np.linspace(0, 1, N(d))
     y = svf(x, eline(d, (0, 9000), (.8, 500), (1, 130)), 2.5); return E(sat(norm(y), 1.6), np.interp(u, (0, .02, .85, .97, 1), (0, 1, .8, .1, 0)))
 
 # ===================================================================== KAIKU / ECHO AND GLITCH
