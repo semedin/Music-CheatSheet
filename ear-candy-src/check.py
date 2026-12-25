@@ -2,15 +2,15 @@
 import sys, glob, os, re, wave, numpy as np
 from multiprocessing import Pool
 from sheet import rd
-import recipes, chops, talk, talk2
+import recipes, chops, talk, talk2, talk3
 from catalog import LABEL
 from scipy.signal import butter, sosfilt
-CHOPS = {r['name']: r for r in chops.REG + talk.REG + talk2.REG}
+CHOPS = {r['name']: r for r in chops.REG + talk.REG + talk2.REG + talk3.REG}
 CLICKY = 'Hirvi Hiillos Sudenkorento Juolukka Magneetti Muuntaja Heinasirkka Riite Kiuas Marja'.split()   # made of separate little hits
 
 
 def one(p):
-    x = rd(p); w = wave.open(p); nm = os.path.basename(p); e = []; who = nm.split(' ', 1)[1].split(' - ')[0]; spoken = re.search(r'/(1[13-9]|2[01]) [^/]*/[^/]*$', p); r = CHOPS[who] if spoken else next(r for r in recipes.REG if r['name'].replace('_', ' ').strip() == who + (' dry' if '/1 Dry/' in p else '')); k = r['kind']; bts = next((q for q, l in LABEL.items() if f' {l} ' in nm), r.get('beats'))
+    x = rd(p); w = wave.open(p); nm = os.path.basename(p); e = []; who = nm.split(' ', 1)[1].split(' - ')[0]; spoken = re.search(r'/(1[13-9]|2[0-4]) [^/]*/[^/]*$', p); r = CHOPS[who] if spoken else next(r for r in recipes.REG if r['name'].replace('_', ' ').strip() == who + (' dry' if '/1 Dry/' in p else '')); k = r['kind']; bts = next((q for q, l in LABEL.items() if f' {l} ' in nm), r.get('beats'))
     if (w.getframerate(), w.getsampwidth(), w.getnchannels()) != (44100, 3, 1 if k == 'dry' else 2): e.append('format')
     if 'bpm' in r and len(x) != round(bts * 60 / r['bpm'] * 44100): e.append(f'length {len(x)}')
     if np.abs(x).max() > .9: e.append('peak')
