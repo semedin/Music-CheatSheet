@@ -70,7 +70,7 @@ def perform(name, base=None, tune=None, notes=None, spread=3., scale=1., breath=
         tg = np.array([notes[i % len(notes)] for i in range(m)], float); on = np.array([sum(len(q) for q in src[:max(0, i - 1)]) for i in vi]); st = np.zeros(n)
         for j, o in enumerate(on): st[o:] = tg[j]
         st[:on[0]] = tg[0]; st = gaussian_filter1d(st, glide * 1000 / FP); st -= 1.1 * np.exp(-tt / .05); held = np.clip((tt - vt[-1] + .05) / .25, 0, 1)
-        st += vib * np.sin(2 * np.pi * np.cumsum(5.3 + .4 * gaussian_filter1d(r.standard_normal(n), 20) * 6) * FP / 1000) * (.25 + .75 * held); F = 440 * 2 ** ((st - 69) / 12)
+        st += vib * np.sin(2 * np.pi * np.cumsum(5.3 + .4 * gaussian_filter1d(r.standard_normal(n), 20) * 6) * FP / 1000) * (.25 + .75 * held); F = 440 * 2 ** ((st + dsp.KEY - 69) / 12)
     else:
         if tune is None: tune = [spread * (.9 * (i % 3 == 0) - .45 * (i % 3 == 2) + r.normal(0, .35)) - spread * .9 * i / m for i in range(m)]
         tg = np.array([tune[i % len(tune)] for i in range(m)], float)
@@ -81,6 +81,61 @@ def perform(name, base=None, tune=None, notes=None, spread=3., scale=1., breath=
     F = F * 2 ** ((.14 * drift + .055 * jit) / 12) * (1 + rough * .09 * np.sign(np.sin(np.arange(n) * 2.1)) * np.clip(drift + .6, 0, 1))
     SP = _tract(SP, scale, tilt) * np.exp(.1 * gaussian_filter1d(r.standard_normal(n), 3) * 2)[:, None]
     y = _render(np.where(V, F, 0), SP, AP, breath, whisper); y = y * ar(len(y), .004, .03)
+    if rough: y = sat(norm(y), 1 + 3 * rough)
+    return mic(y)
+
+
+def syllables(name):
+    """Split a recording into (onset, vowels, coda) lists of its labelled segments."""
+    seg = [s for s in analyse(name)[3]]; vow = lambda s: s[2][0] in VOW; g = []; i = 0
+    while i < len(seg):                     # neighbouring vowels form one nucleus
+        if vow(seg[i]):
+            j = i
+            while j + 1 < len(seg) and vow(seg[j + 1]) and j - i < 1: j += 1
+            g.append([i, j]); i = j + 1
+        else: i += 1
+    out = []; start = 0
+    for k, (i, j) in enumerate(g):
+        end = g[k + 1][0] if k + 1 < len(g) else len(seg); mid = [q for q in range(j + 1, end) if seg[q][2] != '#']
+        cut_ = len(mid) if k + 1 == len(g) or any(seg[q][2] == '#' for q in range(j + 1, end)) else max(0, len(mid) - 1)
+        on = [q for q in range(start, i) if seg[q][2] != '#']; out.append(([seg[q] for q in on], [seg[q] for q in range(i, j + 1)], [seg[q] for q in mid[:cut_]]))
+        start = j + 1 + len(mid[:cut_]) if cut_ < len(mid) else end
+        if any(seg[q][2] == '#' for q in range(j + 1, end)): start = max(q for q in range(j + 1, end) if seg[q][2] == '#') + 1
+    return out
+
+
+def riff(name, score, bpm, total, scale=1., breath=.15, tilt=1., vib=.3, rough=0., glide=.011, legato=.92, human=.004, shift=0):
+    """Sing syllables on a grid. score: "syllable@start+length=note[ornament] ..." in sixteenths, where the
+    vowel lands on the grid and the consonant leads into it. Ornaments: ^ grace from above, _ scoop from
+    below, y yodel break up an octave and back, f fall off the end, ~ wide vibrato."""
+    f0, sp, ap, _ = analyse(name); S = syllables(name); r = dsp.rng; stp = 60 / bpm / 4; n = int(total * stp * 1000 / FP) + 60; k = sp.shape[1]
+    src = np.full(n, -1.); st = np.full(n, np.nan); amp = np.zeros(n); fr = lambda t: int(round(t * 1000 / FP)); ev = []
+    for tok in score.split():
+        a, b = tok.split('@'); b, c = b.split('+'); c, m = c.split('='); o = m.lstrip('0123456789.'); ev.append((int(a), float(b), float(c), float(m[:len(m) - len(o)]) + shift, o))
+    starts = [max(0., e[1] * stp + r.normal(0, human) * (e[1] > 0)) for e in ev]
+    for q, (syl, _, ln, note, orn) in enumerate(ev):
+        on, nu, co = S[syl]; t0 = starts[q]; lead = min(sum(b - a for a, b, _ in on), .085, .38 * (starts[q] - starts[q - 1]) if q else .085)      # leave short notes room to sound
+        if t0 < lead: lead = min(lead, .045); t0 = t0 + lead - min(lead, t0)         # the very first consonant has to fit after the downbeat
+        t1 = starts[q] + ln * stp * legato; cl = min(sum(b - a for a, b, _ in co), .1, .35 * (t1 - t0)); i0, iv, ic, i1 = fr(t0 - lead), fr(t0), fr(t1 - cl), min(n, fr(t1))
+        if on: src[i0:iv] = np.linspace(on[0][0], on[-1][1], iv - i0, endpoint=False)
+        u = np.linspace(0, 1, max(1, ic - iv), endpoint=False); A, B = nu[0][0], nu[-1][1]; nat = B - A; dur = len(u) * FP / 1000
+        # keep the attack and release at natural speed; only the middle of the vowel is held
+        w = np.interp(u * dur, (0, min(.3 * nat, .3 * dur), max(.31 * dur, dur - .3 * nat), dur), (0, .3, .7, 1)); src[iv:ic] = A + nat * w
+        if co: src[ic:i1] = np.linspace(co[0][0], co[-1][1], i1 - ic, endpoint=False)
+        p = np.full(i1 - i0, note); tt = (np.arange(i1 - i0) - (iv - i0)) * FP / 1000; L = (i1 - iv) * FP / 1000
+        if '^' in orn: p += 2. * (tt < .055)
+        if '_' in orn: p -= 2.2 * np.exp(-np.maximum(tt, 0) / .06)
+        if 'y' in orn: p += 12. * ((tt > .42 * L) & (tt < .8 * L))
+        if 'f' in orn: p -= 6. * np.clip((tt - .6 * L) / (.4 * L), 0, 1) ** 1.6
+        v = (.9 if '~' in orn else vib) * np.clip((tt - .16) / .25, 0, 1); p += v * np.sin(2 * np.pi * (5.4 * tt + .2 * r.random())); p -= .5 * np.exp(-np.maximum(tt + lead, 0) / .03)
+        st[i0:i1] = p; e = np.ones(i1 - i0) * (.86 + .14 * (ev[q][1] % 4 == 0)) * 10 ** (r.normal(0, .5) / 20); g = min(len(e), 7); e[-g:] *= np.linspace(1, .35, g); amp[i0:i1] = e
+    v = np.where(~np.isnan(st))[0]; st = np.interp(np.arange(n), v, st[v]); st = gaussian_filter1d(st, glide * 1000 / FP); on_ = src >= 0
+    d = gaussian_filter1d(r.standard_normal(n), 14); st += .09 * d / d.std() + .04 * r.standard_normal(n)
+    s = np.clip(np.interp(np.arange(n), np.where(on_)[0], src[on_]) * 1000 / FP, 0, len(f0) - 1.001); i = s.astype(int); w = (s - i)[:, None]
+    SP = np.exp(np.log(sp[i] + 1e-16) * (1 - w) + np.log(sp[i + 1] + 1e-16) * w); AP = ap[i] * (1 - w) + ap[i + 1] * w; V = (f0[i] > 0) & on_
+    F = 440 * 2 ** ((st + dsp.KEY - 69) / 12); SP = _tract(SP, scale, tilt)
+    y = _render(np.where(V, F, 0), SP * np.exp(.12 * gaussian_filter1d(r.standard_normal(n), 3) * 2)[:, None], AP, breath, False)
+    a = np.repeat(gaussian_filter1d(amp, .8), N(FP / 1000)); m = min(len(a), len(y)); y = y[:m] * a[:m] * ar(m, .012, .03)
     if rough: y = sat(norm(y), 1 + 3 * rough)
     return mic(y)
 

@@ -17,6 +17,12 @@ def reseed(s):
 LEN = None                                  # beats asked for, when a recipe is performed at another length
 
 
+DUR = None                                  # length factor for free-length sounds: below 1 damped, above 1 ringing
+KEY = 0                                     # semitones added to every tuned note
+
+
+def sec(d): return d * (DUR or 1)
+def rep(n, least=2): return max(least, int(round(n * (DUR or 1))))
 def bt(beats): return LEN or beats
 def many(n, beats, least=6):
     """Event count scaled with length, a little denser when short so that quick versions stay busy."""
@@ -26,7 +32,7 @@ def many(n, beats, least=6):
 def N(d): return int(round(d * SR))
 def T(d): return np.arange(N(d)) / SR
 def db(x): return 10 ** (x / 20)
-def hz(m): return 440 * 2 ** ((m - 69) / 12)
+def hz(m): return 440 * 2 ** ((m + KEY - 69) / 12)
 def noise(d): return rng.standard_normal(N(d))
 def dec(d, t60): return 10 ** (-3 * T(d) / t60)
 def line(d, *pts):
@@ -114,7 +120,8 @@ def fm(f, ratio, index, d=None, fb=0.):
 
 
 def modal(freqs, t60s, amps, d, bend=None):
-    t = T(d); y = np.zeros(len(t))
+    d = sec(d); t60s = [q * (DUR or 1) for q in t60s]; t = T(d); y = np.zeros(len(t))
+    if bend is not None: bend = np.concatenate([bend, np.full(max(0, len(t) - len(bend)), bend[-1])])[:len(t)]
     ph = t if bend is None else np.cumsum(bend) / SR
     for f, r, a in zip(freqs, t60s, amps):
         if f < 20000:
@@ -124,7 +131,7 @@ def modal(freqs, t60s, amps, d, bend=None):
 
 def pluck(f, d, bright=.6, t60=1.):
     """Karplus-Strong, done in blocks of one period."""
-    n = N(d); return _ks(n, SR / f, bright, 10 ** (-3 / (t60 * f)), rng.uniform(-1, 1, int(SR / f) + 2))
+    d, t60 = sec(d), sec(t60); n = N(d); return _ks(n, SR / f, bright, 10 ** (-3 / (t60 * f)), rng.uniform(-1, 1, int(SR / f) + 2))
 
 
 @njit(cache=True)
@@ -171,6 +178,7 @@ def ir(t60, dark=.35, size=1.):
 
 
 def verb(x, t60=1.2, mix=.3, dark=.35, size=1., pre=0., locut=180, tail=None):
+    if DUR: t60, mix = t60 * DUR ** (.6 if DUR > 1 else .9), mix * min(1.25, DUR ** .35)
     x = st(x); h = ir(t60, dark, size)
     s = hp(x, locut)
     w = np.stack([oaconvolve(s[:, c], h[:, c]) for c in (0, 1)], 1)
@@ -183,6 +191,7 @@ def verb(x, t60=1.2, mix=.3, dark=.35, size=1., pre=0., locut=180, tail=None):
 
 def echo(x, time, fb=.55, n=8, mix=.5, lo=300, hi=5000, pong=True, drive=0., drift=0.):
     """Tape-style echo: every repeat goes through the filters (and drive) again."""
+    if DUR: n = max(1, int(round(n * DUR))); fb = fb ** (1 / DUR ** .6)
     x = st(x); L = N(time); y = np.zeros((len(x) + L * n + N(.05), 2)); y[:len(x)] = x
     r = x.mean(1)[:, None] * np.ones((1, 2)) if pong else x.copy()
     for i in range(1, n + 1):
@@ -319,7 +328,7 @@ def finish(x, kind, beats=None, bpm=None, peak=-1., mono=False):
         sos = butter(2, 24 / (SR / 2), 'high', output='sos')
         t = resample_poly(sosfilt(sos, np.tile(y, (3, 1)), axis=0), 1, 2, axis=0)
         y = t[n // 2: n]
-    elif kind in ('to', 'from'):            # exact length: ends (to) or starts (from) on the beat
+    elif kind in ('to', 'from', 'dry'):     # exact length: ends (to) or starts (from, dry) on the beat
         n = int(round(beats * 60 / bpm * OUT)) * 2
         x = hp(x, 24)
         if kind == 'to':
@@ -327,7 +336,7 @@ def finish(x, kind, beats=None, bpm=None, peak=-1., mono=False):
             x = x * ar(n, .01, .004)[:, None]
         else:
             x = x[:n] if len(x) >= n else np.concatenate([x, np.zeros((n - len(x), 2))])
-            x = x * ar(n, .0004, min(.3, n / SR * .2))[:, None]
+            x = x * ar(n, .0004, min(.3, n / SR * .2) if kind == 'from' else .006)[:, None]
         y = resample_poly(x, 1, 2, axis=0)[:n // 2]
     else:
         x = hp(x, 24); a = np.abs(x).max(1); pk = a.max()

@@ -328,32 +328,32 @@ def lpg(x, t60):
 
 @snd('Terva', 'Woody Modular Pluck F')
 def _():
-    f = hz(65); e = dec(.7, .25); x = np.sin(2 * np.pi * phase(f * (1 + .02 * e), .7) if np.isscalar(f) and False else 2 * np.pi * phase(f * (1 + .02 * e)) + 3.2 * e * np.sin(2 * np.pi * phase(f * 1.414 * np.ones(N(.7))))); y = lpg(fold(x, 1 + 2.2 * e), .5)
+    f = hz(65); e = dec(sec(.7), sec(.25)); x = np.sin(2 * np.pi * phase(f * (1 + .02 * e)) + 3.2 * e * np.sin(2 * np.pi * phase(f * 1.414 * np.ones(N(sec(.7)))))); y = lpg(fold(x, 1 + 2.2 * e), sec(.5))
     return verb(echo(mix((y, 0), (hit(.8, 400, 6000), 0, .1)), H * .75, .45, 5, .3, 300, 3500), 1.6, .24, .5, 1.3)
 
-@snd('Marja', 'Modular Bongo Bleep Run')
+@snd('Marja', 'Modular Bongo Bleep Run Fm')
 def _():
     o = []
-    for i, m in enumerate((72, 75, 65, 80, 77, 68)):
-        e = dec(.3, .16); o.append((pan(lpg(fold(np.sin(2 * np.pi * phase(hz(m) * (1 + .25 * e ** 4)) + (1 + .4 * i) * e * np.sin(2 * np.pi * phase(np.full(N(.3), hz(m) * 2.76)))), 1.6), .22), .8 * np.sin(i * 2)), i * H / 6 * (1 + .05 * np.sin(i * 3)), .6 + .4 * (i % 2)))
+    for i, m in enumerate(((72, 75, 65, 80, 77, 68) * 3)[:rep(6)]):
+        e = dec(.3, .16); o.append((pan(lpg(fold(np.sin(2 * np.pi * phase(hz(m) * (1 + .25 * e ** 4)) + (1 + .4 * (i % 6)) * e * np.sin(2 * np.pi * phase(np.full(N(.3), hz(m) * 2.76)))), 1.6), .22), .8 * np.sin(i * 2)), i * H / 6 * (1 + .05 * np.sin(i * 3)), .6 + .4 * (i % 2)))
     return verb(sat(mix(*o), 1.5), 1.1, .2, .4, 1.1)
 
 @snd('Tahti', 'FM Starlight Ping C')
 def _():
-    d = 1.8; f = hz(84); o = []
-    for s, p in ((-1, -.6), (1, .6)): o.append((pan(np.sin(2 * np.pi * phase(f * (1 + s * .0011), d) + 2.6 * dec(d, .22) * np.sin(2 * np.pi * phase(f * 3.53, d)) + 1.1 * dec(d, .7) * np.sin(2 * np.pi * phase(f * 1.0014, d))) * dec(d, 1.3), p), 0, .6))
+    d = sec(1.8); f = hz(84); o = []
+    for s, p in ((-1, -.6), (1, .6)): o.append((pan(np.sin(2 * np.pi * phase(f * (1 + s * .0011), d) + 2.6 * dec(d, .22) * np.sin(2 * np.pi * phase(f * 3.53, d)) + 1.1 * dec(d, sec(.7)) * np.sin(2 * np.pi * phase(f * 1.0014, d))) * dec(d, sec(1.3)), p), 0, .6))
     return verb(mix(*o, (hit(.4, 4000, 15000), 0, .12)), 2.4, .32, .25, 1.4)
 
 @snd('Tulikarpanen', 'Laser Zap Ricochet')
 def _():
     o = []
-    for i, (t, p, g) in enumerate(((0, 0, 1), (.09, .7, .5), (.155, -.7, .35), (.2, .4, .2))):
-        d = .16; f = 90 + (5200 - 700 * i) * np.exp(-T(d) / .017); y = np.sin(2 * np.pi * phase(f) + 1.4 * np.sin(2 * np.pi * phase(f * .5))) * dec(d, .13); o.append((pan(mix((norm(sat(y, 2)), 0), (hp(noise(.02), 3000) * dec(.02, .01), 0, .15)).mean(1), p), t, g))
+    for i, (t, p, g) in enumerate(((0, 0, 1), (.09, .7, .5), (.155, -.7, .35), (.2, .4, .2), (.29, -.5, .3), (.35, .6, .24), (.43, 0, .2), (.54, -.8, .15))[:4 if not dsp.DUR else rep(4, 1)]):
+        d = sec(.16); f = 90 + (5200 - 700 * (i % 5)) * np.exp(-T(d) / .017); y = np.sin(2 * np.pi * phase(f) + 1.4 * np.sin(2 * np.pi * phase(f * .5))) * dec(d, .13); o.append((pan(mix((norm(sat(y, 2)), 0), (hp(noise(.02), 3000) * dec(.02, .01), 0, .15)).mean(1), p), t, g))
     return verb(mix(*o), .9, .2, .3, 1)
 
 @snd('Sahkokala', 'Electric Eel Zap')
 def _():
-    d = .3; f = eline(d, (0, 2400), (.3, 260), (1, 75)); y = pulse(f, .3) * (1 + .8 * np.sign(np.sin(2 * np.pi * phase(eline(d, (0, 190), (1, 45)))))); y = svf(y, f * 5 + 300, 5) * dec(d, .3); n = raw('Muuntaja')[:N(.12)]
+    d = sec(.3); f = eline(d, (0, 2400), (.3, 260), (1, 75)); y = pulse(f, .3) * (1 + .8 * np.sign(np.sin(2 * np.pi * phase(eline(d, (0, 190), (1, 45)))))); y = svf(y, f * 5 + 300, 5) * dec(d, sec(.3)); n = raw('Muuntaja')[:N(.12)]
     return room(wide(sat(mix((norm(y), 0), (n, 0, .25)), 3), 5, .6), .5, .14)
 
 # ===================================================================== MORE LOOPS

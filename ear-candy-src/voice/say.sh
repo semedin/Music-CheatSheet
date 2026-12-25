@@ -18,4 +18,11 @@ say loitsu $F "nouse routa, laula jää" &
 say noita $F "aijai jaa" &      say joiku $M "hei jaa ho, hei loo jaa" &
 say mutina $M "kuka kolkuttaa minun oveani" &
 say hihi $F "hihihihihihi" &    say keiju $F "lumi, tuuli, helmi, ilo, kuu" &
+# Syllables for the riffs, and lines from the Kalevala (Elias Lonnrot, 1849).
+say helei $F "hei lei loo lei luu lai" &   say helei_m $M "hei lei loo lei luu lai" &
+say nana $F "naa naa nuu nuu naa nee" &    say jola $M "joo la lei loo la joi" &
+say hoja $F "hoi jaa hei jaa" &            say hoja_m $M "hoi jaa hei jaa" &
+say vaka $M "vaka vanha väinämöinen" &     say lauloi $M "lauloi vanha väinämöinen" &
+say mieleni $F "mieleni minun tekevi" &    say aivoni $F "aivoni ajattelevi" &
+say louhi $F "louhi pohjolan emäntä" &     say sampo $M "sampo" &
 wait

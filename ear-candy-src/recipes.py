@@ -16,11 +16,12 @@ def snd(name, desc, kind='shot', **k):
 
 
 def raw(name):
-    """Render another recipe, for resampling inside this one."""
-    if name not in CACHE:
-        r = next(r for r in REG if r['name'] == name); keep = dsp.rng, dsp.LEN; dsp.LEN = None
-        reseed(r['seed']); CACHE[name] = norm(st(r['fn']())); dsp.rng, dsp.LEN = keep
-    return CACHE[name].copy()
+    """Render another recipe, for resampling inside this one (same key, its own natural length)."""
+    k = name, dsp.KEY
+    if k not in CACHE:
+        r = next(r for r in REG if r['name'] == name); keep = dsp.rng, dsp.LEN, dsp.DUR; dsp.LEN = dsp.DUR = None
+        reseed(r['seed']); CACHE[k] = norm(st(r['fn']())); dsp.rng, dsp.LEN, dsp.DUR = keep
+    return CACHE[k].copy()
 
 
 def cut(x, d, a=.0005, r=.02): x = st(x)[:N(d)]; return x * ar(len(x), a, r)[:, None]
@@ -55,7 +56,7 @@ def _():
 
 @snd('Riite', 'Thin Ice Crackle')
 def _():
-    e = eline(.7, (0, 1), (.2, .45), (1, .01)); y = cloud(.7, 420, 1800, 12000, .003, 22, e)
+    e = eline(sec(.7), (0, 1), (.2, .45), (1, .01)); y = cloud(sec(.7), 420, 1800, 12000, .003, 22, e)
     return verb(mix((E(y, e), 0), (disperse(hit(1, 800, 14000), 1.8, .2), 0, .25)), .6, .15, .2, .6)
 
 @snd('Pakkanen', 'Frozen Tree Pop')
@@ -71,7 +72,7 @@ def _():
 
 @snd('Ahtojaa', 'Pack Ice Groan')
 def _():
-    d = 2.6; f = eline(d, (0, 58), (.3, 96), (.55, 71), (.8, 122), (1, 64)) * np.exp(.12 * wander(d, 12))
+    d = sec(2.6); f = eline(d, (0, 58), (.3, 96), (.55, 71), (.8, 122), (1, 64)) * np.exp(.12 * wander(d, 12))
     s = np.sign(np.sin(2 * np.pi * phase(f))) * .2 + noise(d) * .5 * (np.sin(2 * np.pi * phase(f)) > .85)
     b = sum(svf(s, c * np.exp(.12 * wander(d, 3)), 16, 'bp') * g for c, g in ((174, 1), (349, .9), (622, .8), (1130, .6), (2210, .4), (3800, .25)))
     e = line(d, (0, 0), (.06, .8), (.4, .6), (.6, 1), (1, 0))
@@ -79,7 +80,7 @@ def _():
 
 @snd('Kohva', 'Slush Scrunch')
 def _():
-    d = .32; e = line(d, (0, 0), (.08, 1), (.35, .4), (.5, .9), (1, 0)) ** 1.5
+    d = sec(.32); e = line(d, (0, 0), (.08, 1), (.35, .4), (.5, .9), (1, 0)) ** 1.5
     y = cloud(d, 2600, 900, 7000, .0025, 26, e, .8); y2 = steam(d, e, 1400, .8, 0)
     return verb(mix((norm(E(y, e)), 0), (norm(y2), 0, .3)), .35, .1, .4, .6)
 
@@ -118,9 +119,9 @@ def _():
 
 @snd('Tikka', 'Woodpecker Burst')
 def _():
-    o = []; s = 0; g = .045
-    for i in range(11):
-        o.append((pan(wood(690 * (1 + .015 * dsp.rng.standard_normal()), .12, .045, .7 + .4 * dsp.rng.random()), -.35 + .07 * i), s, (.35 + .65 * np.sin(np.pi * (i + 1.5) / 12)))); s += g; g *= .985
+    o = []; s = 0; g = .045; n = rep(11, 4)
+    for i in range(n):
+        o.append((pan(wood(690 * (1 + .015 * dsp.rng.standard_normal()), .12, .045, .7 + .4 * dsp.rng.random()), -.35 + .77 * i / n), s, (.35 + .65 * np.sin(np.pi * (i + 1.5) / (n + 1))))); s += g; g *= .985 ** (11 / n)
     return verb(mix(*o), 1.5, .3, .65, 1.8, .014)
 
 @snd('Kelo', 'Hollow Pine Knock')
@@ -130,7 +131,7 @@ def _():
 
 @snd('Tuohi', 'Birch Bark Tear')
 def _():
-    d = .42; r = eline(d, (0, 55), (.5, 210), (1, 420)); p = phase(r * np.exp(.3 * wander(d, 30))) % 1
+    d = sec(.42); r = eline(d, (0, 55), (.5, 210), (1, 420)); p = phase(r * np.exp(.3 * wander(d, 30))) % 1
     x = noise(d) * np.exp(-p * 9); e = line(d, (0, .2), (.75, 1), (.93, .9), (1, 0))
     y = svf(x, eline(d, (0, 900), (1, 4200)), 1.6, 'bp') + .4 * svf(x, 2600, 5, 'bp')
     return verb(wide(E(norm(y), e), 6, .8), .4, .1, .4, .6)
@@ -165,8 +166,8 @@ def _():
 @snd('Hirvi', 'Antler Rattle')
 def _():
     o = []
-    for i in range(13):
-        s = i * .031 * (1 + .12 * dsp.rng.standard_normal()); o.append((pan(wood(dsp.rng.choice([820, 1130, 1490]) * dsp.rng.uniform(.97, 1.03), .12, .04, 1.2), np.sin(i * 1.7) * .8), abs(s), np.exp(-((i - 3) / 5) ** 2)))
+    for i in range(rep(13, 4)):
+        s = i * .031 * (1 + .12 * dsp.rng.standard_normal()); o.append((pan(wood(dsp.rng.choice([820, 1130, 1490]) * dsp.rng.uniform(.97, 1.03), .12, .04, 1.2), np.sin(i * 1.7) * .8), abs(s), np.exp(-((i - 3) / sec(5)) ** 2)))
     return verb(mix(*o), .7, .18, .5, 1)
 
 @snd('Rummutus', 'Grouse Wing Drumroll')
@@ -187,8 +188,8 @@ def _():
 
 @snd('Kiuas', 'Hot Stone Sizzle')
 def _():
-    d = 1.1; e = eline(d, (0, .3), (.03, 1), (.3, .35), (1, .004)); o = E(cloud(d, 2400, 2200, 13000, .0012, 30, e), e)
-    p = [(pan(bubble(dsp.rng.uniform(700, 2600), .02, 2.5), dsp.rng.uniform(-1, 1)), dsp.rng.random() ** 2 * .8, .16) for _ in range(26)]
+    d = sec(1.1); e = eline(d, (0, .3), (.03, 1), (.3, .35), (1, .004)); o = E(cloud(d, 2400, 2200, 13000, .0012, 30, e), e)
+    p = [(pan(bubble(dsp.rng.uniform(700, 2600), .02, 2.5), dsp.rng.uniform(-1, 1)), dsp.rng.random() ** 2 * d * .73, .16) for _ in range(rep(26))]
     return verb(mix((norm(o), 0, .8), (norm(steam(d, e, 6500, .7, 0)), 0, .35), *p), .5, .1, .5, .7)
 
 @snd('Vihta', 'Birch Whisk Slap')
@@ -216,8 +217,8 @@ def _():
 
 @snd('Hiillos', 'Ember Pops')
 def _():
-    d = 1.3; o = [(cloud(d, 130, 600, 6000, .003, 16, heavy=1.1), 0, .16)]
-    for i in range(6): o.append((pan(strike([dsp.rng.uniform(350, 900), 2100, 4700], [.03, .02, .01], [1, .7, .5], .06, .8, 300, 12000, 1), dsp.rng.uniform(-.8, .8)), dsp.rng.random() * .95, dsp.rng.uniform(.4, 1)))
+    d = sec(1.3); o = [(cloud(d, 130, 600, 6000, .003, 16, heavy=1.1), 0, .16)]
+    for i in range(rep(6)): o.append((pan(strike([dsp.rng.uniform(350, 900), 2100, 4700], [.03, .02, .01], [1, .7, .5], .06, .8, 300, 12000, 1), dsp.rng.uniform(-.8, .8)), dsp.rng.random() * d * .73, dsp.rng.uniform(.4, 1)))
     return verb(mix(*o), .6, .14, .7, .8)
 
 @snd('Hengahdys', 'Hot Breath Out')
@@ -234,7 +235,7 @@ def _():
 
 @snd('Lauteet', 'Bench Creak')
 def _():
-    d = .75; r = eline(d, (0, 42), (.4, 95), (.7, 130), (1, 60)) * np.exp(.25 * wander(d, 18)); p = phase(r)
+    d = sec(.75); r = eline(d, (0, 42), (.4, 95), (.7, 130), (1, 60)) * np.exp(.25 * wander(d, 18)); p = phase(r)
     x = np.zeros(N(d)); x[np.where(np.diff(np.floor(p)) > 0)[0]] = 1; x *= np.exp(.4 * wander(d, 40))
     y = sum(svf(x, c, q, 'bp') * g for c, q, g in ((410, 12, 1), (870, 18, 1), (1420, 20, .8), (2350, 16, .7), (3900, 12, .5)))
     return verb(wide(E(norm(y), line(d, (0, 0), (.1, .7), (.7, 1), (1, 0))), 5, .5), .5, .16, .6, .7)
@@ -244,26 +245,26 @@ def _():
 @snd('Suokaasu', 'Swamp Gas Bubbles')
 def _():
     o = []
-    for i in range(24):
-        s = dsp.rng.random() ** 1.3 * .75; f = np.exp(dsp.rng.uniform(5.0, 6.9)); o.append((pan(bubble(f, 30 / f + .02, dsp.rng.uniform(.8, 3)), dsp.rng.uniform(-.8, .8)), s, dsp.rng.uniform(.25, 1)))
+    for i in range(rep(24, 5)):
+        s = dsp.rng.random() ** 1.3 * sec(.75); f = np.exp(dsp.rng.uniform(5.0, 6.9)); o.append((pan(bubble(f, 30 / f + .02, dsp.rng.uniform(.8, 3)), dsp.rng.uniform(-.8, .8)), s, dsp.rng.uniform(.25, 1)))
     return verb(sat(norm(mix(*o)), 2), .8, .16, .6, 1)
 
 @snd('Rahka', 'Peat Squelch')
 def _():
-    d = .28; x = supersaw(eline(d, (0, 88), (1, 58)), 3, .3).mean(1) * .5 + noise(d) * .5
+    d = sec(.28); x = supersaw(eline(d, (0, 88), (1, 58)), 3, .3).mean(1) * .5 + noise(d) * .5
     f = eline(d, (0, 260), (.25, 2300), (.45, 600), (.7, 1500), (1, 240)); y = svf(x, f, 8, 'bp') + .6 * svf(x, f * 1.9, 10, 'bp')
     e = line(d, (0, 0), (.05, 1), (.45, .5), (.7, .8), (1, 0))
     return verb(wide(sat(E(norm(y), e), 3), 6, .5), .35, .1, .5, .5)
 
 @snd('Sammakko', 'Frog Glitch Croak')
 def _():
-    d = .36; r = eline(d, (0, 38), (.6, 74), (1, 52)); p = phase(r) % 1; x = np.exp(-p * 7) * (.6 * noise(d) + saw(eline(d, (0, 210), (1, 290))))
+    d = sec(.36); r = eline(d, (0, 38), (.6, 74), (1, 52)); p = phase(r) % 1; x = np.exp(-p * 7) * (.6 * noise(d) + saw(eline(d, (0, 210), (1, 290))))
     y = formant(x, 'aoe', d, .85, 8); z = crush(y, 7, 9000)
     return verb(wide(sat(E(norm(y + .35 * z), line(d, (0, 0), (.1, 1), (.8, .8), (1, 0))), 2.2), 7, .5), .7, .18, .6, 1)
 
 @snd('Hyttynen', 'Mosquito Flyby')
 def _():
-    d = 1.4; u = np.linspace(-1, 1, N(d)); v = u * 5; dist = np.sqrt(v ** 2 + .25)
+    d = sec(1.4); u = np.linspace(-1, 1, N(d)); v = u * 5; dist = np.sqrt(v ** 2 + .25)
     f = 610 * (1 - .055 * v / dist) * 2 ** ((.35 * wander(d, 9) + .15 * wander(d, 45)) / 12)
     y = lp(pulse(f, .22), 7500, 1) * (1 + .25 * wander(d, 70)); y = hp(y, 500) + .4 * sine(f * 2.003)
     e = (.5 / dist) * ar(N(d), .15, .2)
@@ -271,7 +272,7 @@ def _():
 
 @snd('Sudenkorento', 'Dragonfly Wing Flutter')
 def _():
-    d = .7; r = 33 + 14 * wander(d, 6); g = np.clip(np.sin(2 * np.pi * phase(r)), 0, 1) ** 3
+    d = sec(.7); r = 33 + 14 * wander(d, 6); g = np.clip(np.sin(2 * np.pi * phase(r)), 0, 1) ** 3
     x = bp(noise(d), 1300, 11000, 1) + .5 * bp(noise(d), 180, 700); e = np.sin(np.pi * np.linspace(0, 1, N(d)) ** .8) ** 1.5
     return verb(pan(norm(x * g) * e, .9 * np.sin(np.linspace(-2.2, 2.6, N(d)))), .4, .1, .4, .6)
 
@@ -282,8 +283,8 @@ def _():
 
 @snd('Heinasirkka', 'Grasshopper Rasp')
 def _():
-    d = .5; g = np.zeros(N(d))
-    for k in range(6):
+    d = sec(.5); g = np.zeros(N(d))
+    for k in range(rep(6)):
         for j in range(9):
             s = N(k * .078 + j * .0052); h = N(.004); g[s:s + h] += np.exp(-np.linspace(0, 5, h)) * (.4 + .6 * j / 9)
     x = noise(d); y = svf(x, 5900, 7, 'bp') + .8 * svf(x, 8300, 9, 'bp') + .3 * svf(x, 3300, 5, 'bp')
@@ -292,8 +293,8 @@ def _():
 @snd('Juolukka', 'Rubber Berry Bounce')
 def _():
     o = []; s = 0; g = .13
-    for i in range(7):
-        b = 1 + .9 * np.exp(-T(.12) / .012); o.append((pan(strike([260 + 22 * i, 545 + 40 * i, 1190], [.09, .05, .02], [1, .5, .25], .12, 1.5, 200, 4000, .35, b), .5 * (-1) ** i), s, .82 ** i)); s += g; g *= .8
+    for i in range(rep(7, 3)):
+        b = 1 + .9 * np.exp(-T(.12) / .012); o.append((pan(strike([260 + 22 * i / (dsp.DUR or 1), 545 + 40 * i / (dsp.DUR or 1), 1190], [.09, .05, .02], [1, .5, .25], .12, 1.5, 200, 4000, .35, b), .5 * (-1) ** i), s, .82 ** (i / (dsp.DUR or 1)))); s += g; g *= .8 ** (1 / (dsp.DUR or 1))
     return verb(sat(mix(*o), 1.8), .4, .12, .5, .6)
 
 @snd('Virvatuli', 'Will o Wisp')
@@ -346,16 +347,16 @@ def _():
 
 @snd('Avaruus', 'Cosmic Bloom F')
 def _():
-    d = 3.2; s = mix(*[(bell(hz(m), 2, 1.8, 'glass', 2), 0, .5) for m in (65, 72, 80)])
+    d = sec(3.2); s = mix(*[(bell(hz(m), 2, 1.8, 'glass', 2), 0, .5) for m in (65, 72, 80)])
     e = line(d, (0, 0), (.25, 1), (.5, .6), (1, 0)) ** 1.6; y = stretch(s, d, .12)
     return verb(chorus(E(mix((y, 0), (hp(stretch(semis(s, 12), d), 1500), 0, .5)), e), .4, .003, .01, .6), 2.5, .4, .2, 1.6)
 
-@snd('Kuura', 'Falling Frost Sparkle')
+@snd('Kuura', 'Falling Frost Sparkle Fm')
 def _():
     o = []
-    for i in range(34):
-        s = i * .042 + dsp.rng.uniform(0, .02); m = 113 - i * .75; m = min((53, 56, 58, 60, 63), key=lambda k: abs((m - k + 6) % 12 - 6)) + 12 * round((m - 58) / 12)
-        o.append((pan(strike([hz(m), hz(m) * 2.76], [.14, .06], [1, .4], .2, .3, 4000, 16000, .3), dsp.rng.uniform(-1, 1)), s, np.exp(-i / 16) * dsp.rng.uniform(.4, 1)))
+    for i in range(rep(34, 9)):
+        s = i * .042 + dsp.rng.uniform(0, .02); m = 113 - i * .75 / (dsp.DUR or 1); m = min((53, 56, 58, 60, 63), key=lambda k: abs((m - k + 6) % 12 - 6)) + 12 * round((m - 58) / 12)
+        o.append((pan(strike([hz(m), hz(m) * 2.76], [.14, .06], [1, .4], .2, .3, 4000, 16000, .3), dsp.rng.uniform(-1, 1)), s, np.exp(-i / sec(16)) * dsp.rng.uniform(.4, 1)))
     return verb(mix(*o), 2.2, .35, .1, 1.3)
 
 # ===================================================================== TAIKA / TUNED MAGIC
@@ -374,12 +375,12 @@ def _():
 
 @snd('Jouhikko', 'Bowed Lyre Scrape F')
 def _():
-    d = 1.1; e = line(d, (0, 0), (.04, 1), (.5, .7), (1, 0)); y = bowed(hz(53), d, .7) + .55 * bowed(hz(60), d, .5)
+    d = sec(1.1); e = line(d, (0, 0), (.04, 1), (.5, .7), (1, 0)); y = bowed(hz(53), d, .7) + .55 * bowed(hz(60), d, .5)
     return verb(wide(E(norm(y), e), 10, .6), 1.8, .24, .5, 1.3)
 
-@snd('Porokello', 'Reindeer Bell')
+@snd('Porokello', 'Reindeer Bell A')
 def _():
-    y = mix((bell(870, 1.4, .9, 'cow', 4), 0), (bell(870, .8, .5, 'cow', 4), .13, .35), (cloud(.25, 50, 2500, 9000, .004), .01, .04))
+    y = mix((bell(hz(81), 1.4, .9, 'cow', 4), 0), (bell(hz(81), .8, .5, 'cow', 4), .13, .35), (cloud(.25, 50, 2500, 9000, .004), .01, .04))
     return verb(sat(y, 1.4), 1.5, .2, .4, 1.4)
 
 @snd('Sampo', 'Magic Mill Gong F')
@@ -393,12 +394,12 @@ def _():
 
 @snd('Kellokukka', 'Bluebell Cascade Fm')
 def _():
-    o = [(pan(bell(hz(m), 1.4, 1.1, 'glass', 2.5).mean(1), .85 * np.sin(i * 2.1)), i * 60 / 126 / 4, .8 * .9 ** i) for i, m in enumerate((89, 84, 92, 87, 80, 84, 77))]
+    o = [(pan(bell(hz(m), 1.4, 1.1, 'glass', 2.5).mean(1), .85 * np.sin(i * 2.1)), i * 60 / 126 / 4, .8 * .9 ** (i / (dsp.DUR or 1))) for i, m in enumerate(((89, 84, 92, 87, 80, 84, 77) * 3)[:rep(7, 3)])]
     return verb(mix(*o), 2.4, .32, .25, 1.4)
 
 @snd('Lasi', 'Bowed Glass Haze C')
 def _():
-    d = 2.6; o = []
+    d = sec(2.6); o = []
     for m, p, g in ((72, -.5, 1), (79, .6, .6), (84, 0, .45)):
         x = noise(d); y = sum(svf(x, hz(m) * r * 2 ** (.04 * wander(d, 4) / 12), 260 / (1 + i), 'bp') * a for i, (r, a) in enumerate(((1, 1), (2.32, .5), (4.25, .3))))
         o.append((pan(norm(y), p), 0, g))
@@ -418,9 +419,9 @@ def _():
 
 # ===================================================================== HENGET / SPIRITS (voices and animals)
 
-@snd('Kuikka', 'Loon Call')
+@snd('Kuikka', 'Loon Call C')
 def _():
-    d = 1.5; f = eline(d, (0, 560), (.12, 610), (.2, 1020), (.55, 1090), (.68, 1060), (.8, 690), (1, 610)) * 2 ** (.12 * np.sin(2 * np.pi * 6 * T(d)) / 12)
+    d = sec(1.5); f = eline(d, (0, 537), (.12, 585), (.2, 979), (.55, 1046.5), (.68, 1017), (.8, 662), (1, 585)) * hz(84) / 1046.5 * 2 ** (.12 * np.sin(2 * np.pi * 6 * T(d)) / 12)
     y = sine(f) + .22 * sine(f * 2) + .1 * sine(f * 3) + .05 * bp(noise(d), 600, 3000)
     e = line(d, (0, 0), (.06, .5), (.2, .8), (.4, 1), (.7, .7), (1, 0))
     return verb(sat(y * e, 1.3), 4., .55, .55, 2.2, .03)
@@ -463,13 +464,13 @@ def _():
 
 @snd('Muuntaja', 'Transformer Arc')
 def _():
-    d = .8; g = (wander(d, 30) > .05) * 1.; g = lp(g, 400, 1); p = phase(100., d); x = sat(np.sin(2 * np.pi * p), 8) * .4 + noise(d) * np.abs(np.sin(2 * np.pi * p)) ** 6
+    d = sec(.8); g = (wander(d, 30) > .05) * 1.; g = lp(g, 400, 1); p = phase(100., d); x = sat(np.sin(2 * np.pi * p), 8) * .4 + noise(d) * np.abs(np.sin(2 * np.pi * p)) ** 6
     y = hp(x, 140) * g; y = y + .7 * svf(y, 2900 * np.exp(.3 * wander(d, 20)), 6, 'bp'); e = eline(d, (0, 1), (.7, .6), (1, .02))
     return verb(wide(sat(E(norm(y), e), 3), 6, .9), .9, .18, .4, 1.1)
 
 @snd('Raitiovaunu', 'Tram Rail Squeal')
 def _():
-    d = 1.8; o = []
+    d = sec(1.8); o = []
     for f, p, g in ((1480, -.6, 1), (2215, .5, .7), (3390, .1, .45), (742, 0, .5)):
         ff = f * 2 ** ((.6 * wander(d, 2.5) + .08 * wander(d, 50)) / 12); o.append((pan(sine(ff) * np.clip(.5 + wander(d, 6), 0, 1) * (1 + .5 * wander(d, 90)), p), 0, g))
     n = steam(d, np.ones(N(d)), 900, .7, 0); return verb(E(sat(mix(*o, (norm(n), 0, .35)), 1.8), np.hanning(N(d)) ** .7), 2.4, .34, .5, 1.7)
@@ -571,7 +572,7 @@ def _():
 
 @snd('Hairio', 'Signal Loss Burst')
 def _():
-    x = mix((raw('Muuntaja'), 0), (raw('Sahalaitos'), 0, .6)); s = .031; q = [(dsp.rng.integers(0, 16), dsp.rng.choice([.5, 1, 1, 2]), dsp.rng.choice([-12, 0, 0, 7, 12]), dsp.rng.random() < .3, dsp.rng.uniform(-.9, .9)) for _ in range(13)]
+    x = mix((raw('Muuntaja'), 0), (raw('Sahalaitos'), 0, .6)); s = .031; q = [(dsp.rng.integers(0, 16), dsp.rng.choice([.5, 1, 1, 2]), dsp.rng.choice([-12, 0, 0, 7, 12]), dsp.rng.random() < .3, dsp.rng.uniform(-.9, .9)) for _ in range(rep(13, 5))]
     y = chop(x, q, s); return verb(mix((y, 0), (crush(y, 5, 7000), 0, .4)), .4, .1, .3)
 
 @snd('Nauha', 'Tape Stop Strum')
@@ -579,9 +580,9 @@ def _():
     k = raw('Vainamoinen'); n = N(1.1); u = np.arange(n) / n; y = warp(k, np.where(u < .35, 1, np.clip(1 - (u - .35) / .6, 0, 1) ** .7) * (1 + .006 * np.sin(2 * np.pi * 7 * u)))
     h = bp(np.stack([noise(1.1), noise(1.1)], 1), 1500, 9000) * .012; return verb(E(lp(sat(y, 2.2) + h, 9000), np.clip((1 - u) / .12, 0, 1)), .7, .1, .5)
 
-@snd('Pirstale', 'Granular Shards')
+@snd('Pirstale', 'Granular Shards F')
 def _():
-    s = mix((raw('Kantele'), 0), (raw('Peilijaa'), 0)); return verb(norm(grains(s, 1.3, 110, (.008, .06), (0, 7, 12, 19, -12), dens=lambda u: (1 - u) ** 1.4, pos=lambda u: u * .3)), 1.4, .26, .2, 1.1)
+    s = mix((raw('Kantele'), 0), (raw('Peilijaa'), 0)); return verb(norm(grains(s, sec(1.3), rep(110), (.008, .06), (0, 7, 12, 19, -12), dens=lambda u: (1 - u) ** 1.4, pos=lambda u: u * .3)), 1.4, .26, .2, 1.1)
 
 @snd('Rihma', 'Dub Echo Click Trail')
 def _():
@@ -590,17 +591,17 @@ def _():
 @snd('Bittisade', 'Bit Rain')
 def _():
     o = []
-    for i in range(40):
-        s = i * .022; x = crush(sine(eline(.03, (0, dsp.rng.uniform(1500, 7000)), (1, dsp.rng.uniform(300, 1500)))) * dec(.03, .025) + .3 * noise(.03) * dec(.03, .008), int(dsp.rng.integers(3, 7)), dsp.rng.uniform(5000, 20000)); o.append((pan(x, dsp.rng.uniform(-1, 1)), s, dsp.rng.uniform(.15, 1) * (1 - i / 48)))
+    for i in range(rep(40, 12)):
+        s = i * .022; x = crush(sine(eline(.03, (0, dsp.rng.uniform(1500, 7000)), (1, dsp.rng.uniform(300, 1500)))) * dec(.03, .025) + .3 * noise(.03) * dec(.03, .008), int(dsp.rng.integers(3, 7)), dsp.rng.uniform(5000, 20000)); o.append((pan(x, dsp.rng.uniform(-1, 1)), s, dsp.rng.uniform(.15, 1) * (1 - i / sec(48))))
     return verb(mix(*o), .9, .22, .3, .9)
 
 @snd('Ruoste', 'Convolved Rust Drag')
 def _():
     y = morph(raw('Tuohi'), metal(310, .8, .5, 30, 12, 44, .7)); return verb(sat(E(y, ar(len(y), .01, .3)), 2.4), 1.2, .18, .5, 1.1)
 
-@snd('Usva', 'Frozen Echo Ghost')
+@snd('Usva', 'Frozen Echo Ghost C')
 def _():
-    k = raw('Kuikka'); d = 2.8; y = stretch(k[N(.2):N(1.6)], d, .3); return verb(E(mix((y, 0), (stretch(semis(k, -12), d, .3), 0, .5)), line(d, (0, 0), (.12, 1), (.5, .6), (1, 0)) ** 1.3), 2.5, .3, .4, 1.6)
+    k = raw('Kuikka'); d = sec(2.8); y = stretch(k[N(.2):N(1.6)], d, .3); return verb(E(mix((y, 0), (stretch(semis(k, -12), d, .3), 0, .5)), line(d, (0, 0), (.12, 1), (.5, .6), (1, 0)) ** 1.3), 2.5, .3, .4, 1.6)
 
 @snd('Sirpale', 'Micro Edit Fill', 'to', beats=2, bpm=126)
 def _():
@@ -679,4 +680,6 @@ def _():
 
 
 import recipes2  # noqa: E402,F401  (registers the rest)
+import recipes3  # noqa: E402,F401
 import voices  # noqa: E402,F401
+import riffs  # noqa: E402,F401

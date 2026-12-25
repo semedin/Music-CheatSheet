@@ -1,15 +1,16 @@
 # Kaamos: ear candy for house and techno
 
-Source for a 308-file sample pack, plus 31 speech chops. Everything is synthesised by the Python in this folder: struck and bowed
+Source for a 574-file sample pack, 12 key kits (1188 files) and 119 speech chops. Everything is synthesised by the Python in this folder: struck and bowed
 models, ice dispersion, granular and spectral processing, a spring tank, synthetic rooms. The voices
 are the exception: `voice/` holds lines rendered from the Finnish Suopuhe diphone voices (recorded speakers, GNU LGPL,
 packaged by Debian/Ubuntu as `festvox-suopuhe-lj` and `-mv`), which `human.py` re-performs. `voice/say.sh` makes them.
 
-The WAVs are not committed, since they come to about 300 MB. To render them (about a minute and a half on four cores):
+The WAVs are not committed, since they come to about 600 MB, and 900 MB for the key kits. To render them (a few minutes on four cores):
 
 ```bash
 pip install numpy scipy numba pyworld matplotlib
 python3 build.py OUT          # everything; add names to render only those, e.g. build.py OUT Railo Kuikka
+python3 build.py KITS --keys   # tuned one-shots and riffs in all 12 minor keys
 python3 check.py OUT          # length, seams, stray clicks, near-duplicates
 python3 demo.py OUT demo.wav  # the pack over a plain groove
 ```
@@ -18,12 +19,14 @@ python3 demo.py OUT demo.wav  # the pack over a plain groove
 | --- | --- |
 | `dsp.py` | oscillators, filters, reverb, echo, mastering, export |
 | `nature.py` | physical and spectral building blocks |
-| `recipes.py`, `recipes2.py` | the sounds |
-| `human.py`, `voices.py` | the voice engine, and the sounds made with it |
-| `catalog.py` | which sounds ship, in which folder and at which lengths |
+| `recipes.py`, `recipes2.py`, `recipes3.py` | the sounds; `recipes3.py` is the Kalevala set |
+| `human.py`, `voices.py`, `riffs.py` | the voice engine, the sounds made with it, and the sung riffs with their scores |
+| `catalog.py` | which sounds ship, in which folder, at which lengths and in which keys |
 | `chops.py` | chops of a John F. Kennedy recording you supply: `python3 chops.py RECORDING.wav OUT` |
+| `talk.py` | chops and cross-talk from three 1950s recordings you supply, plus the JFK one; usage at the top of the file |
 | `sheet.py` | spectrogram contact sheets |
 
 Format: 24-bit, 44.1 kHz, stereo, true peak at or below -1 dBFS. House material is 126 BPM and techno 135 BPM. Risers, falls and
-reverses are performed at several lengths (`LENGTHS`), not stretched. Tonal sounds sit in or around F minor, and the note is in the file name. Risers and reverses **end** on the downbeat, so
+reverses are performed at several lengths (`LENGTHS`), not stretched. `dsp.DUR` does the same for free-length sounds, `dsp.KEY` moves every tuned note. Tuned files carry
+`smpl` root notes and loops carry `acid` tempo tags. Tonal sounds sit in or around F minor, and the note is in the file name. Risers and reverses **end** on the downbeat, so
 place the end of the clip there. Downlifters start on it.
