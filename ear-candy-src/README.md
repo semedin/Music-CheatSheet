@@ -1,6 +1,6 @@
 # Kaamos: ear candy for house and techno
 
-Source for a 574-file sample pack, 12 key kits (1188 files) and 119 speech chops. Everything is synthesised by the Python in this folder: struck and bowed
+Source for a 574-file sample pack, 12 key kits (1188 files) and 240 speech chops. Everything is synthesised by the Python in this folder: struck and bowed
 models, ice dispersion, granular and spectral processing, a spring tank, synthetic rooms. The voices
 are the exception: `voice/` holds lines rendered from the Finnish Suopuhe diphone voices (recorded speakers, GNU LGPL,
 packaged by Debian/Ubuntu as `festvox-suopuhe-lj` and `-mv`), which `human.py` re-performs. `voice/say.sh` makes them.
@@ -24,6 +24,7 @@ python3 demo.py OUT demo.wav  # the pack over a plain groove
 | `catalog.py` | which sounds ship, in which folder, at which lengths and in which keys |
 | `chops.py` | chops of a John F. Kennedy recording you supply: `python3 chops.py RECORDING.wav OUT` |
 | `talk.py` | chops and cross-talk from three 1950s recordings you supply, plus the JFK one; usage at the top of the file |
+| `talk2.py` | second batch: LSD interview, popularity film, street poll on looks, Bertrand Russell, and everybody together; `--keys` renders its tuned sounds in all 12 minor keys |
 | `sheet.py` | spectrogram contact sheets |
 
 Format: 24-bit, 44.1 kHz, stereo, true peak at or below -1 dBFS. House material is 126 BPM and techno 135 BPM. Risers, falls and
