@@ -70,3 +70,16 @@ python3 hxb_demo.py OUT demo.wav     # all eight drops in one take, joined by th
 | `voice/say_hxb.sh`, `voice/hxb/` | the raw spoken lines (Festival's Finnish voices, SVOX Pico for German and English) |
 
 Lengths registered in `LOOP` make every filter run round the loop point, so loops close without a fade.
+
+# Sampo: techno and tech house
+
+No vocals, printed loud. Real drummers' timing and recorded instruments go in, kits come out.
+
+- `sampo_core.py`: grooves, recorded instruments, tape and vinyl, record sampling, kicks and basses
+- `sampo_crate.py`: eight invented records, written as scores
+- `sampo_kits.py`: the ten kits, the desk and a limiter that cannot overshoot
+- `sampo_more.py`, `sampo_fx.py`: grooves, basslines, flips, stabs, one-shots, ear candy, effects
+- `sampo_build.py OUT [part of a name]`: about 4 minutes for everything; `sampo_check.py OUT`: checks; `sampo_demo.py OUT demo.wav`: the preview
+- `sampo/grooves.json`: hits taken from the Groove MIDI Dataset (Google, CC BY 4.0)
+
+Needs `apt install fluidsynth fluid-soundfont-gm sonic-pi-samples` and `pip install soundfile`.
