@@ -33,3 +33,21 @@ Format: 24-bit, 44.1 kHz, stereo, true peak at or below -1 dBFS. House material 
 reverses are performed at several lengths (`LENGTHS`), not stretched. `dsp.DUR` does the same for free-length sounds, `dsp.KEY` moves every tuned note. Tuned files carry
 `smpl` root notes and loops carry `acid` tempo tags. Tonal sounds sit in or around F minor, and the note is in the file name. Risers and reverses **end** on the downbeat, so
 place the end of the clip there. Downlifters start on it.
+
+# Eramaa: Finnish nature for house and techno
+
+A second pack built with the same tools: wood, rock, water, air, fire, ice, storm and wildlife as raw material for risers, drops, bass, drums, loops, intros and outros.
+Nothing in it is recorded.
+
+```bash
+python3 eramaa_build.py OUT          # the pack, 385 files, about 80 seconds on four cores; add names to render only those
+python3 eramaa_build.py OUT --keys   # its tuned sounds in the three keys (of E, F, G and A minor) they do not have there
+python3 eramaa_check.py OUT          # lengths, format, loop seams, clicks, near-duplicates; also takes --keys
+```
+
+| File | Role |
+| --- | --- |
+| `elements.py` | the materials: fire, timber, splinters, creaks, stone, gravel, bubbles, streams, wind, leaves, thunder |
+| `eramaa.py` | studio tools (sidechain, gates, resonators) and risers, buildups, drops, downlifters |
+| `eramaa2.py` | impacts, reverses, transitions, ear candy, bass, drums |
+| `eramaa3.py` | loops, stabs, intros, outros, atmospheres |
