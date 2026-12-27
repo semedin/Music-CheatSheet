@@ -51,3 +51,22 @@ python3 eramaa_check.py OUT          # lengths, format, loop seams, clicks, near
 | `eramaa.py` | studio tools (sidechain, gates, resonators) and risers, buildups, drops, downlifters |
 | `eramaa2.py` | impacts, reverses, transitions, ear candy, bass, drums |
 | `eramaa3.py` | loops, stabs, intros, outros, atmospheres |
+
+# Helsinki x Berlin: one night, two cities
+
+A third pack from the same tools: eight complete drops between 22:47 and 07:20, the bridges between their tempos, and the two cities as instruments.
+
+```bash
+python3 hxb_build.py OUT             # 465 WAV and 38 MIDI files, about two minutes on four cores; add parts of names to render only those
+python3 hxb_check.py OUT             # exact lengths, peaks, loop seams, stems against the drops, every hook and bass note against its MIDI
+python3 hxb_demo.py OUT demo.wav     # all eight drops in one take, joined by the bridges
+```
+
+| File | Role |
+| --- | --- |
+| `hxb_core.py` | ladder filter, drum synths, twelve instruments, the two-language voice engine, loudness-based desk and master, MIDI writer |
+| `hxb_kits.py` | the eight kits: scores, stems, hooks in a Helsinki, a Berlin and a shared version |
+| `hxb_fx.py` | city FX, tempo bridges, drums made of objects, vocals, ear candy, playable one-shots, atmospheres |
+| `voice/say_hxb.sh`, `voice/hxb/` | the raw spoken lines (Festival's Finnish voices, SVOX Pico for German and English) |
+
+Lengths registered in `LOOP` make every filter run round the loop point, so loops close without a fade.
